@@ -69,7 +69,7 @@ function bidiCellText(frs) {
   const cvis = chs.length>1 && chs[chs.length-1].x > chs[0].x;
   let toks = [];
   for (let k = 0; k < chs.length; k++) {
-    if (k>0){ const g = chs[k].x - chs[k-1].x1; if ((typeof gapIsSpace === 'function') ? gapIsSpace(g / (chs[k].fs||10), chs[k].gf||0.18, chs[k-1].str, chs[k].str) : g > (chs[k].fs||10)*0.18) toks.push(' '); }
+    if (k>0){ const g = chs[k].x - chs[k-1].x1; if ((typeof gapIsSpace === 'function') ? gapIsSpace(g / (chs[k].fs||10), chs[k].gf||0.18, chs[k-1].str0 != null ? chs[k-1].str0 : chs[k-1].str, chs[k].str0 != null ? chs[k].str0 : chs[k].str) : g > (chs[k].fs||10)*0.18) toks.push(' '); }
     toks.push(chs[k].str);
   }
   if (ar > 0 && cvis) {
@@ -143,6 +143,8 @@ function pageToLines(page, content, pageW, colors) {
   const out = [];
   for (const ln of lines) {
     ln.chunks.sort((a, b) => a.x - b.x);
+    /* a haraka piece standing inside a word's box goes into the word, after its letter (js/ar-text.js, A-028 c) */
+    if (typeof placeHarakat === 'function') ln.chunks = placeHarakat(ln.chunks);
     const runs = [];
     for (let i = 0; i < ln.chunks.length; i++) {
       const c = ln.chunks[i];
@@ -161,7 +163,7 @@ function pageToLines(page, content, pageW, colors) {
         }
         const had = last ? last.str : null;
         if (gap > c.fs * 4 && last && !/[؀-ۿ]/.test(pc.str) && !/[؀-ۿ]/.test(c.str)) last.str = last.str.replace(/ +$/, '') + ' '.repeat(Math.max(2, Math.min(6, Math.round(gap / (c.fs * 2)))));
-        if (((typeof gapIsSpace === 'function') ? gapIsSpace(gap / c.fs, gapF, pc.str, c.str) : gap > c.fs * 0.18) && last && !/\s$/.test(last.str) && !/^\s/.test(c.str)) last.str += ' ';
+        if (((typeof gapIsSpace === 'function') ? gapIsSpace(gap / c.fs, gapF, pc.str0 != null ? pc.str0 : pc.str, c.str0 != null ? c.str0 : c.str) : gap > c.fs * 0.18) && last && !/\s$/.test(last.str) && !/^\s/.test(c.str)) last.str += ' ';
         if (last && last.str !== had) last.gapSp = last.str.length - last.str.replace(/ +$/, '').length;   /* spaces at its end that stand for the gap to the next piece (fixVisualArabic moves them when it turns the line round) */
       }
       var _str = c.str;
@@ -186,12 +188,12 @@ function pageToLines(page, content, pageW, colors) {
     }
     if (cell) cells.push(cell);
     cells.forEach(cl => {
-      cl.frags = cl.chunks.map(c => ({ str: c.str, x: c.x, x1: c.x + (c.w||0), fs: c.fs, gf: gapF }));
+      cl.frags = cl.chunks.map(c => ({ str: c.str, str0: c.str0, x: c.x, x1: c.x + (c.w||0), fs: c.fs, gf: gapF }));
       cl.str = bidiCellText(cl.frags);
       delete cl.chunks;
     });
     ln.cells = cells;
-    ln.frags = ln.chunks.map(c => ({ str: c.str, x: c.x, x1: c.x + (c.w||0), fs: c.fs, gf: gapF }));
+    ln.frags = ln.chunks.map(c => ({ str: c.str, str0: c.str0, x: c.x, x1: c.x + (c.w||0), fs: c.fs, gf: gapF }));
     delete ln.chunks;
     if (ln.runs.some(r => r.str.trim() !== '')) out.push(ln);
   }

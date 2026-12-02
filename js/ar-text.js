@@ -196,6 +196,65 @@ function noteLigatureFonts(ol, content) {
   });
 }
 
+/* ── Harakat drawn as pieces of their own ──────────────────────────────────────────────────────────
+   A fathatan, a shadda ... is often drawn as a piece of its own (zero width, or the room it takes). The line builders order
+   a line's pieces by their left end and turn gaps into spaces, so such a piece was read on the wrong side of its word -
+   Word's zero-width fathatan of "qalilan" stands INSIDE the word's box near its left end, and came out before the word - or
+   it opened a space inside the word ("yawman" read "yaw", space, "man": 8,748 places in 15 of 44 test files in
+   extract-text). Two rules for extract-text, edit-pdf and js/pdf-layout.js (A-028 c; PDF->Word had the second since A-030):
+   placeHarakat(pieces) - a TANWEEN piece (fathatan, dammatan, kasratan) standing inside the box of a piece that is one
+     Arabic word is written at the end of that word, before its final alef. Tanween only ever sits on a word's last letter,
+     so its place needs no measuring. Other harakat are left where the pieces put them: the box of a drawn mark does not
+     say which letter it is on (a first version placed every haraka by its position and moved shaddas and dammas that had
+     been right one letter on: "tamaththal", "yudda'i"). The line's pieces come back without the placed ones. Pieces are
+     { str, x, w } of one line, x growing to the right.
+   spaceAfter(pieces, i, gapF, fsKey) - the gap before piece i is measured from the last piece that has a letter, never
+     from a harakat piece; returns the index of the piece the space follows (the letter piece when the harakat sit on
+     piece i, else i - 1), or -1 for no space. fsKey names the pieces' font size field. */
+function harakatOnly(s) {
+  if (!s) return false;
+  for (let k = 0; k < s.length; k++) { const c = s.charCodeAt(k); if (!((c >= 0x64B && c <= 0x65F) || c === 0x670)) return false; }
+  return true;
+}
+function placeHarakat(pieces) {
+  const tanween = s => { if (!s) return false; for (let k = 0; k < s.length; k++) { const c = s.charCodeAt(k); if (c < 0x64B || c > 0x64D) return false; } return true; };
+  if (!pieces.some(p => tanween(p.str))) return pieces;
+  const isMk = c => (c >= 0x64B && c <= 0x65F) || c === 0x670;
+  /* one Arabic word: letters and harakat only, no space, nothing Latin */
+  const oneWord = s => typeof s === 'string' && arabicIn(s) && !harakatOnly(s) && /^[ء-ٰٟ-ۓ]+$/.test(s);
+  const hosts = pieces.filter(p => p.w > 0 && oneWord(p.str));
+  const out = [];
+  for (const p of pieces) {
+    if (!tanween(p.str)) { out.push(p); continue; }
+    const mid = p.x + (p.w || 0) / 2;
+    const h = hosts.find(q => mid > q.x && mid < q.x + q.w);
+    if (!h || [...h.str].some(ch => ch.charCodeAt(0) >= 0x64B && ch.charCodeAt(0) <= 0x64D)) { out.push(p); continue; }   /* a word has one tanween */
+    let at = h.str.length;
+    while (at > 0 && isMk(h.str.charCodeAt(at - 1))) at--;                   /* the word's last letter */
+    if (at >= 1 && h.str.charCodeAt(at - 1) === 0x627) at--;                 /* a final alef carries no tanween: it goes on the letter before
+                                                                                 (before the alef, even when that letter is in another piece) */
+    else at = h.str.length;
+    if (h.str0 == null) h.str0 = h.str;   /* the space rule reads the piece as drawn: a tanween placed at the end of the text is not
+                                             one beside the gap (harakaAtGap), or a narrow space after the word is lost (Sakkal Majalla) */
+    h.str = h.str.slice(0, at) + p.str + h.str.slice(at);
+  }
+  return out;
+}
+function spaceAfter(pieces, i, gapF, fsKey) {
+  const c = pieces[i];
+  if (i === 0 || harakatOnly(c.str)) return -1;
+  let b = i - 1;
+  while (b > 0 && harakatOnly(pieces[b].str)) b--;
+  if (harakatOnly(pieces[b].str)) b = i - 1;                                 /* nothing but harakat before this piece */
+  const pc = pieces[b], fs = c[fsKey] || 12;
+  if (!gapIsSpace((c.x - (pc.x + pc.w)) / fs, gapF, pc.str0 != null ? pc.str0 : pc.str, c.str0 != null ? c.str0 : c.str)) return -1;
+  if (b < i - 1) {
+    const m0 = pieces[b + 1], m1 = pieces[i - 1];
+    if ((m0.x - (pc.x + pc.w)) > (c.x - (m1.x + m1.w))) return b;           /* the harakat sit on piece i: the space goes before them */
+  }
+  return i - 1;
+}
+
 /* ── Word + Calibri: letters the file's own character map gets wrong ──────────────────────────────
    Calibri draws many Arabic letter pairs as ONE shape without dots plus separate zero-width dot glyphs
    ("ني" = a shape + a dot above + two dots below; "لى", "مي", "بر" are one shape each). Word's "save as

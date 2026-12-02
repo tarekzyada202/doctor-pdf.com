@@ -441,7 +441,7 @@ select,input[type=number]{padding:6px 8px;border:1px solid var(--border);border-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
 <script src="/js/pdf-unlock.js?v=20261009a"></script>
-<script src="/js/ar-text.js?v=20261202a"></script>
+<script src="/js/ar-text.js?v=20261202b"></script>
 <script src="/js/form-fill.js?v=20261002a"></script>
 <script>
 const LANGS={
@@ -925,8 +925,9 @@ async function extractTextRuns(p){
     ln.items.sort((a,b)=>a.x-b.x);
     let its=ln.items;
     if(its.length>1&&BUL.test((its[0].str||'').trim()))its=its.slice(1); /* keep the original bullet untouched — edit only the text after it */
-    const toks=[];let prev=null;
-    its.forEach(it=>{if(prev&&gapIsSpace((it.x-(prev.x+prev.w))/it.sz,gapF,prev.str,it.str))toks.push({sp:true});toks.push(it.sp?{sp:true}:{s:it.str.normalize('NFKC')});prev=it;});
+    its=placeHarakat(its);   /* a haraka drawn inside a word's box goes into the word; a haraka piece opens no gap (js/ar-text.js) */
+    const toks=[],at=[];
+    its.forEach((it,i)=>{const s=spaceAfter(its,i,gapF,'sz');if(s>=0)toks.splice(s===i-1?toks.length:at[s]+1,0,{sp:true});at[i]=toks.length;toks.push(it.sp?{sp:true}:{s:it.str.normalize('NFKC')});});
     const isAr=toks.some(t=>t.s&&/[؀-ۿ]/.test(t.s));
     const txt=(isAr?arabicLineText(toks):toks).map(t=>t.sp?' ':t.s).join('').replace(/\s+/g,' ').trim();if(!txt)return;
     const ink=its.filter(i=>!i.sp);
