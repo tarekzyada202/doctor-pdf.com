@@ -443,7 +443,7 @@ select,input[type=number]{padding:6px 8px;border:1px solid var(--border);border-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
 <script src="/js/pdf-unlock.js?v=20261009a"></script>
-<script src="/js/ar-text.js?v=20261202b"></script>
+<script src="/js/ar-text.js?v=20261202c"></script>
 <script src="/js/form-fill.js?v=20261002a"></script>
 <script>
 const LANGS={
@@ -912,7 +912,7 @@ async function extractTextRuns(p){
   try{foldPersianForms(tc);}catch(e){}
   /* joined letters reversed by pdf.js: the operator list is fetched when the text shows a reversed lam-alef with a hamza, or when a font
      on the page draws two letters as one glyph or is not yet known not to (mayNeedLigatureFix, js/ar-text.js) */
-  try{if(/ا[آأإا]ل/.test(tc.items.map(i=>i.str||'').join(''))||mayNeedLigatureFix(tc)){const ol=await p.pdfPage.getOperatorList();noteLigatureFonts(ol,tc);fixRtlLigatures(ol,tc);}}catch(e){}
+  try{if(/ا[آأإا]ل/.test(tc.items.map(i=>i.str||'').join(''))||mayNeedLigatureFix(tc)){const ol=await p.pdfPage.getOperatorList();noteLigatureFonts(ol,tc);fixRtlLigatures(ol,tc);try{await repairWordLigatures(ol,tc,p.pdfPage);}catch(e){}}}catch(e){}
   /* a Word file set in Calibri carries wrong text for joined letters (alef maksura and yeh go missing): read them from the glyphs (js/ar-text.js) */
   try{if(tc.items.some(i=>i.str&&/[؀-ۿ]/.test(i.str))&&mayNeedCalibriRepair(tc))await repairCalibriText(await p.pdfPage.getOperatorList(),tc,p.pdfPage);}catch(e){}
   let gapF=0.18;try{gapF=wordGapFactor(tc);}catch(e){}   /* how wide a gap is a space on this page (js/ar-text.js) */

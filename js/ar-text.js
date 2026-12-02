@@ -218,20 +218,25 @@ function harakatOnly(s) {
 }
 function placeHarakat(pieces) {
   const tanween = s => { if (!s) return false; for (let k = 0; k < s.length; k++) { const c = s.charCodeAt(k); if (c < 0x64B || c > 0x64D) return false; } return true; };
-  if (!pieces.some(p => tanween(p.str))) return pieces;
+  /* Word from 2026 writes "qalilan" as the word without its final alef and a fathatan glyph whose text is "fathatan, alef"
+     (A-035): that piece goes at the end of the word in the same way */
+  const tanAlef = s => !!s && s.length === 2 && s.charCodeAt(0) >= 0x64B && s.charCodeAt(0) <= 0x64D && s.charCodeAt(1) === 0x627;
+  if (!pieces.some(p => tanween(p.str) || tanAlef(p.str))) return pieces;
   const isMk = c => (c >= 0x64B && c <= 0x65F) || c === 0x670;
   /* one Arabic word: letters and harakat only, no space, nothing Latin */
   const oneWord = s => typeof s === 'string' && arabicIn(s) && !harakatOnly(s) && /^[ء-ٰٟ-ۓ]+$/.test(s);
-  const hosts = pieces.filter(p => p.w > 0 && oneWord(p.str));
+  const hosts = pieces.filter(p => p.w > 0 && oneWord(p.str) && !tanAlef(p.str));   /* "fathatan, alef" is a piece to place, not a word */
   const out = [];
   for (const p of pieces) {
-    if (!tanween(p.str)) { out.push(p); continue; }
+    const withAlef = tanAlef(p.str);
+    if (!tanween(p.str) && !withAlef) { out.push(p); continue; }
     const mid = p.x + (p.w || 0) / 2;
     const h = hosts.find(q => mid > q.x && mid < q.x + q.w);
     if (!h || [...h.str].some(ch => ch.charCodeAt(0) >= 0x64B && ch.charCodeAt(0) <= 0x64D)) { out.push(p); continue; }   /* a word has one tanween */
     let at = h.str.length;
     while (at > 0 && isMk(h.str.charCodeAt(at - 1))) at--;                   /* the word's last letter */
-    if (at >= 1 && h.str.charCodeAt(at - 1) === 0x627) at--;                 /* a final alef carries no tanween: it goes on the letter before
+    if (withAlef && at >= 1 && h.str.charCodeAt(at - 1) === 0x627) { out.push(p); continue; }   /* the word has its alef already */
+    if (!withAlef && at >= 1 && h.str.charCodeAt(at - 1) === 0x627) at--;    /* a final alef carries no tanween: it goes on the letter before
                                                                                  (before the alef, even when that letter is in another piece) */
     else at = h.str.length;
     if (h.str0 == null) h.str0 = h.str;   /* the space rule reads the piece as drawn: a tanween placed at the end of the text is not
@@ -253,6 +258,122 @@ function spaceAfter(pieces, i, gapF, fsKey) {
     if ((m0.x - (pc.x + pc.w)) > (c.x - (m1.x + m1.w))) return b;           /* the harakat sit on piece i: the space goes before them */
   }
   return i - 1;
+}
+
+/* ── Ligature glyphs whose text Word cut short (A-035) ──────────────────────────────────────────────
+   Word gives every glyph of a font ONE text in the PDF. Builds before 2026 take it from the first word the glyph was drawn
+   in and write the font's own glyph numbers: when that word had a haraka inside the pair ("qalilan": lam, fathatan, alef,
+   drawn as the lam-alef glyph plus a fathatan) the lam-alef glyph is mapped to the lam alone, and EVERY lam-alef of that
+   form in the file loses its alef ("bila" reads "bil"); the "Allah" glyph comes out "all" (Arial, Times). Chrome's PDF
+   engine reads them the same way: it is the file's own map.
+   The glyph numbers of the presentation forms U+FE80..FEFC and of Allah U+FDF2 are read from the font files themselves
+   (claude-tools/word-alef/font-tables.js, embed-table.js). A font is trusted when its ordinary letters agree with them (the
+   Calibri rule); then a ligature glyph whose text is the START of its real text gets the rest - unless a glyph standing on
+   it already writes those letters. That is how Word builds from 2026 write "qalilan": glyphs numbered 1, 2, 3 ..., the
+   lam-alef as "lam" and the fathatan as "fathatan, alef"; their letters do not agree with the font's numbers anyway, and a
+   first version that also guessed by glyph width would have written that alef twice.
+   The missing letters go into the text piece that holds the glyph, after its letters, found by matching the piece's
+   letters one by one with its glyphs from the right; a piece that does not match exactly is left as it is. Nothing is
+   ever taken away or changed. Fonts: Arial, Times New Roman, Tahoma, Simplified Arabic, Traditional Arabic, Arabic
+   Typesetting, Sakkal Majalla, Dubai, Segoe UI. */
+const WORD_LIG_NAMES = {"ArialMT":0,"Arial-BoldMT":0,"TimesNewRomanPSMT":1,"TimesNewRomanPS-BoldMT":1,"Tahoma":2,"Tahoma-Bold":2,"SimplifiedArabic":3,"SimplifiedArabic-Bold":4,"TraditionalArabic":5,"TraditionalArabic-Bold":5,"ArabicTypesetting":6,"SakkalMajalla":7,"SakkalMajalla-Bold":7,"Dubai-Regular":8,"Dubai-Bold":8,"Dubai-Medium":8,"Dubai-Light":8,"SegoeUI":9,"SegoeUI-Bold":10};
+const WORD_LIG_TABLES = [
+  [3962,3963,3964,3965,3966,0,3967,3968,3969,3970,3971,3972,3973,3974,3975,3976,896,897,898,899,900,901,902,903,904,905,906,907,908,909,910,911,912,913,914,915,916,917,918,919,920,921,922,923,924,925,926,927,928,929,930,931,932,933,934,935,936,937,938,939,940,941,942,943,944,945,946,947,948,949,950,951,952,953,954,955,956,957,958,959,960,961,962,963,964,965,966,967,968,969,970,971,972,973,974,975,976,977,978,979,980,981,982,983,984,985,986,987,988,989,990,991,992,993,994,995,996,997,998,999,1000,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010,1011,1012,1013,1014,1015,1016,1017,1018,1019,1020,3020],
+  [3865,3866,3867,3868,3869,0,3870,3871,3872,3873,3874,3875,3876,3877,3878,3879,896,897,898,899,900,901,902,903,904,905,906,907,908,909,910,911,912,913,914,915,916,917,918,919,920,921,922,923,924,925,926,927,928,929,930,931,932,933,934,935,936,937,938,939,940,941,942,943,944,945,946,947,948,949,950,951,952,953,954,955,956,957,958,959,960,961,962,963,964,965,966,967,968,969,970,971,972,973,974,975,976,977,978,979,980,981,982,983,984,985,986,987,988,989,990,991,992,993,994,995,996,997,998,999,1000,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010,1011,1012,1013,1014,1015,1016,1017,1018,1019,1020,3020],
+  [3662,3663,3664,3665,3666,0,3667,3668,3669,3670,3671,3672,3673,3674,3675,3676,896,897,898,899,900,901,902,903,904,905,906,907,908,909,910,911,912,913,914,915,916,917,918,919,920,921,922,923,924,925,926,927,928,929,930,931,932,933,934,935,936,937,938,939,940,941,942,943,944,945,946,947,948,949,950,951,952,953,954,955,956,957,958,959,960,961,962,963,964,965,966,967,968,969,970,971,972,973,974,975,976,977,978,979,980,981,982,983,984,985,986,987,988,989,990,991,992,993,994,995,996,997,998,999,1000,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010,1011,1012,1013,1014,1015,1016,1017,1018,1019,1020,2927],
+  [315,316,317,1308,318,0,319,320,321,322,323,324,325,326,327,328,329,330,331,332,333,334,0,335,336,337,338,339,339,340,341,342,0,343,343,344,345,346,0,347,347,348,0,349,349,350,351,352,352,353,354,355,355,356,357,358,358,359,0,360,0,361,0,362,0,363,0,364,364,365,0,366,366,367,0,368,368,369,0,370,370,371,0,0,0,372,0,0,0,373,374,375,376,377,378,379,380,381,518,382,383,384,0,385,386,387,0,388,295,191,520,389,390,391,0,392,392,393,0,394,394,395,396,397,398,399,0,400,401,402,403,404,404,405,406,407,408,409,410,411,412,498],
+  [313,314,315,1306,316,0,317,318,319,320,321,322,323,324,325,326,327,328,329,330,331,332,0,333,334,335,336,337,337,338,339,340,0,341,341,342,343,344,0,345,345,346,0,347,347,348,349,350,350,351,352,353,353,354,355,356,356,357,0,358,0,359,0,360,0,361,0,362,362,363,0,364,364,365,0,366,366,367,0,368,368,369,0,0,0,370,0,0,0,371,372,373,374,375,376,377,378,379,516,380,381,382,0,383,384,385,0,386,293,190,518,387,388,389,0,390,390,391,0,392,392,393,394,395,396,397,0,398,399,400,401,402,402,403,404,405,406,407,408,409,410,496],
+  [390,391,392,0,393,0,394,395,396,397,398,399,400,401,402,403,404,405,406,407,408,409,410,411,412,413,414,415,416,417,418,419,420,421,422,423,424,425,426,427,428,429,430,431,432,433,434,435,436,437,438,439,440,441,442,443,444,445,446,447,448,449,450,451,452,453,454,455,456,457,458,459,460,461,462,463,464,465,466,467,468,469,470,471,472,473,474,475,476,477,478,479,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,495,496,497,498,499,500,501,502,503,504,505,506,507,508,509,510,511,512,513,514,515,516,517,518,519,520,521,522,523,524,525,526,527,528,614],
+  [3288,3289,3290,3291,3292,0,3293,3294,3295,3296,3297,3298,3299,3300,3301,3302,0,0,698,0,699,0,700,0,701,0,702,703,706,0,709,0,711,712,715,0,720,0,721,722,725,0,728,729,732,0,735,736,739,0,742,743,745,0,747,748,750,0,752,0,753,0,754,0,756,0,758,759,760,0,761,762,763,0,764,765,766,0,767,768,769,0,770,771,772,0,773,774,775,0,776,777,779,0,780,781,783,0,792,793,794,0,795,796,797,0,798,799,802,0,803,804,807,0,809,810,811,0,812,813,816,819,820,821,822,0,824,0,825,0,826,827,830,1177,1178,1179,1180,1181,1182,1183,1184,2039],
+  [2691,2692,2693,2694,2695,0,2696,2697,2698,2699,2700,2701,2702,2703,2704,2705,500,501,502,503,504,505,506,507,508,509,514,510,512,516,518,520,529,521,525,530,531,532,537,533,535,538,543,539,541,544,549,545,547,550,553,551,552,554,557,555,556,558,559,560,561,562,563,564,565,566,569,567,568,570,573,571,572,574,577,575,576,578,581,579,580,582,585,583,584,586,589,587,588,590,593,591,592,594,597,595,596,598,601,599,600,602,605,603,604,606,611,607,609,612,618,614,616,620,623,621,622,624,629,625,627,631,635,1034,633,636,637,638,643,645,654,646,650,1469,1470,1471,1472,1473,1474,1463,1466,1491],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,148,0,144,0,319,0,146,0,330,333,332,0,140,0,158,160,159,0,313,0,168,170,169,0,173,175,174,0,182,184,183,0,190,192,191,0,194,196,195,0,198,0,200,0,205,0,208,0,216,218,217,0,220,222,221,0,224,226,225,0,228,230,229,0,232,234,233,0,236,238,237,0,240,242,241,0,244,246,245,0,248,250,249,0,265,267,266,0,270,272,271,0,282,285,283,0,288,290,289,0,292,294,293,0,299,301,300,0,317,0,321,0,324,327,326,350,351,346,347,348,349,344,345,675],
+  [5107,5108,5109,5110,5111,0,5112,5113,5114,5115,5116,5117,5118,5119,5120,5121,2311,2312,2249,2313,2248,2314,3620,2315,2250,2316,2306,2297,3621,2317,2247,2318,3622,2251,3623,2319,2294,2320,3624,2252,3625,2321,3626,2253,3627,2322,2255,2254,3628,2323,2257,2256,3629,2324,2259,2258,3630,2325,3631,2326,3632,2327,2828,2328,2829,2329,3633,2260,3634,2330,3635,2261,3636,2331,3637,2262,3638,2332,3639,2273,3640,2333,3641,3642,3643,2334,3644,3645,3646,2335,2276,2274,2275,2336,2279,2277,2278,2338,3667,2280,2281,2339,3668,2283,2284,2340,3669,2285,3670,2341,2393,2286,2367,2342,3671,2287,3672,2343,3673,2288,3674,2344,2291,3675,3677,2345,3678,2346,2295,2347,2293,2292,3681,2305,2308,2303,2304,2356,2357,2298,2299,2659],
+  [5033,5034,5035,5036,5037,0,5038,5039,5040,5041,5042,5043,5044,5045,5046,5047,2311,2312,2249,2313,2248,2314,3629,2315,2250,2316,2306,2297,3630,2317,2247,2318,3631,2251,3632,2319,2294,2320,3633,2252,3634,2321,3635,2253,3636,2322,2255,2254,3637,2323,2257,2256,3638,2324,2259,2258,3639,2325,3640,2326,3641,2327,2828,2328,2829,2329,3642,2260,3643,2330,3644,2261,3645,2331,3646,2262,3647,2332,3648,2273,3649,2333,3650,3651,3652,2334,3653,3654,3655,2335,2276,2274,2275,2336,2279,2277,2278,2338,3676,2280,2281,2339,3677,2283,2284,2340,3678,2285,3679,2341,2393,2286,2367,2342,3680,2287,3681,2343,3682,2288,3683,2344,2291,3684,3686,2345,3687,2346,2295,2347,2293,2292,3690,2305,2308,2303,2304,2356,2357,2298,2299,2659]
+];
+function wordLigMap(i) {
+  const c = wordLigMap.c || (wordLigMap.c = {});
+  if (c[i]) return c[i];
+  const t = WORD_LIG_TABLES[i], m = new Map(), bad = new Set();
+  const put = (g, s) => { if (!g) return; if (m.has(g) && m.get(g) !== s) bad.add(g); else m.set(g, s); };
+  for (let k = 0x10; k < t.length - 1; k++) put(t[k], String.fromCharCode(0xFE70 + k).normalize('NFKC'));
+  put(t[t.length - 1], String.fromCharCode(0xFDF2).normalize('NFKC'));
+  bad.forEach(g => m.delete(g));
+  return (c[i] = m);
+}
+async function repairWordLigatures(ol, content, page) {
+  const S = repairWordLigatures.s || (repairWordLigatures.s = { names: {}, trust: {} });
+  const isMk = c => (c >= 0x64B && c <= 0x65F) || c === 0x670;
+  const letters = t => [...String(t || '').normalize('NFKC')].filter(ch => !isMk(ch.codePointAt(0)) && !/\s/.test(ch)).join('');
+  const fontOf = id => new Promise(done => {
+    const t = setTimeout(() => done(null), 3000), got = f => { clearTimeout(t); done(f); };
+    try { if (page.commonObjs.has(id)) got(page.commonObjs.get(id)); else page.commonObjs.get(id, got); } catch (e) { got(null); }
+  });
+  const all = pageGlyphs(ol), byFont = {};
+  all.forEach((g, i) => { g.i = i; (byFont[g.f] = byFont[g.f] || []).push(g); });
+  let changed = 0;
+  for (const id of Object.keys(byFont)) {
+    if (S.names[id] == null) { const f = await fontOf(id); S.names[id] = f ? String(f.name || '').replace(/^[A-Z]{6}\+/, '') : ''; }
+    const k = WORD_LIG_NAMES[S.names[id]];
+    if (k == null) continue;
+    const M = wordLigMap(k), gl = byFont[id];
+    const tr = S.trust[id] || (S.trust[id] = { a: new Set(), d: new Set(), ok: false });
+    gl.forEach(g => {
+      const want = M.get(g.gid), got = String(g.u || '').normalize('NFKC');
+      if (want != null && [...want].length === 1) (got === want ? tr.a : tr.d).add(g.gid);
+    });
+    if (!tr.ok) { const a = tr.a.size, d = tr.d.size; tr.ok = (a >= 3 && d === 0) || (a >= 5 && a >= (a + d) * 0.8); }
+    if (!tr.ok) continue;
+    const fix = new Map();
+    gl.forEach(g => {
+      const got = letters(g.u), want = M.get(g.gid);
+      if (!got || want == null || want === got || !want.startsWith(got)) return;
+      const add = want.slice(got.length);
+      /* a glyph standing on this one (a mark drawn over it) that already writes the missing letters: nothing is missing */
+      const over = all.some(h => h !== g && Math.abs(h.y - g.y) < (g.fs || 10) * 0.5 && h.x + h.w / 2 > g.x - 0.5 && h.x + h.w / 2 < g.x + g.w + 0.5 && letters(h.u).includes(add));
+      if (!over) fix.set(g, want);
+    });
+    if (!fix.size) continue;
+    const L = noteLigatureFonts.state;                                   /* extract-text and edit-pdf: ask about this font on every page */
+    if (L) { L.lig[id] = true; const f = L.files[id.split('_f')[0]]; if (f) f.lig = true; }
+    changed += patchWordLigItems(content, id, gl, fix, letters, isMk);
+  }
+  repairWordLigatures.last = changed;
+  return changed;
+}
+function patchWordLigItems(content, id, gl, fix, letters, isMk) {
+  let changed = 0;
+  content.items.forEach(it => {
+    if (it.fontName !== id || typeof it.str !== 'string' || !arabicIn(it.str) || !it.transform) return;
+    const tx = it.transform, x0 = tx[4], x1 = tx[4] + (it.width || 0), fs = Math.hypot(tx[2], tx[3]) || it.height || 10;
+    const mine = gl.filter(g => Math.abs(g.y - tx[5]) < fs * 0.35 && g.x + g.w / 2 >= x0 - 0.5 && g.x + g.w / 2 <= x1 + 0.5);
+    if (!mine.some(g => fix.has(g))) return;
+    const seq = mine.filter(g => letters(g.u) !== '').sort((p, q) => ((q.x + q.w / 2) - (p.x + p.w / 2)) || (q.i - p.i));   /* read from the right */
+    /* the piece's letters, one by one (a presentation form counts as the letters it stands for), and where each comes from */
+    const s = it.str, pos = [];
+    for (let k = 0; k < s.length; k++) {
+      const c = s.charCodeAt(k);
+      if (isMk(c) || /\s/.test(s[k])) continue;
+      for (const ch of s[k].normalize('NFKC')) if (!isMk(ch.codePointAt(0)) && !/\s/.test(ch)) pos.push({ ch, k });
+    }
+    let p = 0;
+    const ins = [];
+    for (const g of seq) {
+      const t = letters(g.u), here = pos.slice(p, p + t.length).map(e => e.ch).join('');
+      if (here !== t && (fix.has(g) || here !== [...t].reverse().join(''))) return;   /* the piece does not match its glyphs */
+      if (fix.has(g)) {
+        let at = pos[p + t.length - 1].k + 1;
+        while (at < s.length && isMk(s.charCodeAt(at))) at++;            /* after the harakat the letter has */
+        ins.push([at, fix.get(g).slice(t.length)]);
+      }
+      p += t.length;
+    }
+    if (p !== pos.length || !ins.length) return;
+    let out = s;
+    ins.sort((a, b) => b[0] - a[0]).forEach(([at, add]) => { out = out.slice(0, at) + add + out.slice(at); });
+    it.str = out;
+    changed += ins.length;
+  });
+  return changed;
 }
 
 /* ── Word + Calibri: letters the file's own character map gets wrong ──────────────────────────────
