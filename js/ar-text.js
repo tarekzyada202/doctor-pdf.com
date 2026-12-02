@@ -144,6 +144,58 @@ function fixRtlLigatures(ol, content) {
   });
 }
 
+/* Which fonts draw two Arabic letters as ONE glyph whose text is both letters (Word's lam-alef in every font, and nearly every
+   joined pair in Arabic Typesetting). fixRtlLigatures needs the page's operator list for them, and the operator list costs
+   time, so extract-text and edit-pdf used to ask for it only on a page that showed a reversed lam-alef with a hamza
+   ("األ"). That missed every other pair: Arabic Typesetting read 91 words of 181 in extract-text and 149 in PDF->Word,
+   which asks on every page (A-028 b). Now a page is asked about when it has Arabic in a font known to draw such glyphs,
+   or in a font not yet settled. A font is settled - no such glyphs - after three asked pages or 400 Arabic letters
+   without one; a whole file is settled after 1,500 Arabic letters on asked pages without one in any font (lam-alef
+   alone comes about once in a hundred letters, and some files have a new font on every page).
+   noteLigatureFonts(ol, content) is called with every operator list fetched for this. Fonts are pdf.js's loaded
+   names (g_d<file>_f<n>), so each file starts afresh. */
+function mayNeedLigatureFix(content) {
+  const S = noteLigatureFonts.state || { lig: {}, plain: {}, files: {} };
+  return content.items.some(it => {
+    if (!it.fontName || typeof it.str !== 'string' || !arabicIn(it.str)) return false;
+    if (S.lig[it.fontName]) return true;
+    const file = S.files[it.fontName.split('_f')[0]];
+    if (file && !file.lig && file.letters >= 1500) return false;
+    return !S.plain[it.fontName];
+  });
+}
+function noteLigatureFonts(ol, content) {
+  const O = pdfjsLib.OPS, arRe = /[؀-ۿ]/;
+  const S = noteLigatureFonts.state || (noteLigatureFonts.state = { lig: {}, plain: {}, seen: {}, files: {} });
+  const found = {}, stack = [];
+  let f = '';
+  for (let i = 0; i < ol.fnArray.length; i++) {
+    const fn = ol.fnArray[i], a = ol.argsArray[i];
+    if (fn === O.save || fn === O.paintFormXObjectBegin) stack.push(f);
+    else if (fn === O.restore || fn === O.paintFormXObjectEnd) { if (stack.length) f = stack.pop(); }
+    else if (fn === O.setFont) f = a[0];
+    else if ((fn === O.showText || fn === O.showSpacedText) && Array.isArray(a && a[0]) && !found[f]) {
+      for (const g of a[0]) if (g && typeof g === 'object' && typeof g.unicode === 'string' && [...g.unicode].length > 1 && arRe.test(g.unicode)) { found[f] = true; break; }
+    }
+  }
+  const fileOf = k => { const key = k.split('_f')[0]; return S.files[key] || (S.files[key] = { letters: 0, lig: false }); };
+  Object.keys(found).forEach(k => { S.lig[k] = true; fileOf(k).lig = true; });
+  const letters = {};                                  /* Arabic letters each font writes on this page */
+  content.items.forEach(it => {
+    if (!it.fontName || typeof it.str !== 'string') return;
+    let n = 0;
+    for (const ch of it.str) { const c = ch.codePointAt(0); if ((c >= 0x620 && c <= 0x64A) || (c >= 0x671 && c <= 0x6D3) || (c >= 0xFB50 && c <= 0xFEFC)) n++; }
+    if (n) letters[it.fontName] = (letters[it.fontName] || 0) + n;
+  });
+  Object.keys(letters).forEach(k => {
+    fileOf(k).letters += letters[k];
+    if (S.lig[k]) return;
+    const s = S.seen[k] || (S.seen[k] = { pages: 0, letters: 0 });
+    s.pages++; s.letters += letters[k];
+    if (s.pages >= 3 || s.letters >= 400) S.plain[k] = true;
+  });
+}
+
 /* ── Word + Calibri: letters the file's own character map gets wrong ──────────────────────────────
    Calibri draws many Arabic letter pairs as ONE shape without dots plus separate zero-width dot glyphs
    ("ني" = a shape + a dot above + two dots below; "لى", "مي", "بر" are one shape each). Word's "save as
