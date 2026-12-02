@@ -455,6 +455,36 @@
     <priority>0.7</priority>
   </url>
 
+  <!-- Broken Arabic text from PDF (AR) — حل مشكلة الحروف العربية المتقطعة والمقلوبة (2026-12-02; final URL, no .html) -->
+  <url>
+    <loc>https://doctor-pdf.com/ar/fix-arabic-pdf-text</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://doctor-pdf.com/ar/fix-arabic-pdf-text"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://doctor-pdf.com/fix-arabic-pdf-text"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://doctor-pdf.com/fix-arabic-pdf-text"/>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Broken Arabic text from PDF (EN) -->
+  <url>
+    <loc>https://doctor-pdf.com/fix-arabic-pdf-text</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://doctor-pdf.com/fix-arabic-pdf-text"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://doctor-pdf.com/ar/fix-arabic-pdf-text"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://doctor-pdf.com/fix-arabic-pdf-text"/>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- Arabic PDF to Word (AR only) — تحويل PDF عربي إلى Word بدون تقطيع أو قلب الحروف -->
+  <url>
+    <loc>https://doctor-pdf.com/ar/arabic-pdf-to-word</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
   <url>
     <loc>https://doctor-pdf.com/forms/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://doctor-pdf.com/forms/"/>

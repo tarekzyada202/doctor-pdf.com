@@ -100,6 +100,10 @@ body{background:var(--bg2);color:var(--text);min-height:100vh;display:flex;flex-
 .priv-cta{display:block;margin:6px 0 30px;padding:13px 18px;background:var(--success-light);border:1px solid var(--success);border-radius:10px;color:var(--success);font-weight:700;text-decoration:none;text-align:center;line-height:1.6}
 html[lang="ar"] .priv-cta .en{display:none}
 html[lang="en"] .priv-cta .ar{display:none}
+.help-cta{display:block;margin:-16px 0 30px;padding:12px 18px;background:var(--primary-light);border:1px solid var(--primary);border-radius:10px;color:var(--primary);font-weight:700;text-decoration:none;text-align:center;line-height:1.6}
+[data-theme="dark"] .help-cta{color:#c7d2fe}
+html[lang="ar"] .help-cta .en{display:none}
+html[lang="en"] .help-cta .ar{display:none}
 .seo-steps{list-style:none;padding:0;margin:0 0 44px;counter-reset:step}
 .seo-steps li{position:relative;padding-inline-start:46px;margin-bottom:16px;line-height:1.7;color:var(--text2)}
 .seo-steps li::before{counter-increment:step;content:counter(step);position:absolute;inset-inline-start:0;top:-2px;width:30px;height:30px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9em}
@@ -899,6 +903,7 @@ gtag('config','G-4SP6D9Z565');
 
 <section class="seo-content">
   <a class="priv-cta" href="privacy-security.html"><span class="en">🔒 Your files never leave your device. See how Doctor PDF protects your privacy →</span><span class="ar">🔒 ملفاتك لا تغادر جهازك أبداً. اعرف كيف يحمي Doctor PDF خصوصيتك ←</span></a>
+  <a class="help-cta" href="fix-arabic-pdf-text" data-ar-href="arabic-pdf-to-word"><span class="en">Converting an Arabic PDF? See why Arabic text breaks, and what we measured →</span><span class="ar">ملف Word العربي يخرج بحروف مقلوبة أو متقطعة؟ اعرف السبب وما تفعله الأداة ←</span></a>
   <div class="seo-about">
     <h2 id="A_h2">What does converting PDF to Word mean?</h2>
     <p id="A_p1">Converting PDF to Word means turning a fixed, read-only PDF into an editable DOCX document you can open in Microsoft Word, Google Docs, or LibreOffice and change freely. Instead of retyping a contract, report, or CV from scratch, you get the text — with its headings, bold and italic styling — as a normal Word file you can edit, correct, and reuse.</p>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<!-- dpdf-logo-v1 -->
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#6366f1">
+<meta property="og:image" content="https://doctor-pdf.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Doctor PDF">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://doctor-pdf.com/og-image.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حل مشكلة الحروف العربية المتقطعة والمقلوبة عند النسخ من PDF | Doctor PDF</title>
+<meta name="description" content="النص العربي يخرج مقلوباً أو بحروف متقطعة عند نسخه من PDF؟ اعرف السبب، واستخرج النص الصحيح مجاناً داخل متصفحك بدون رفع ملفك. مع نتائج اختبار حقيقية لكل خط.">
+<meta name="keywords" content="حل مشكلة الحروف العربية المتقطعة في pdf, الحروف العربية مقلوبة في pdf, مشكلة نسخ النص العربي من pdf, الكلام مقلوب عند النسخ, الكتابة مقلوبة في pdf, نسخ نص عربي من pdf, الحروف العربية مفككة pdf">
+<meta name="author" content="Doctor PDF">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://doctor-pdf.com/ar/fix-arabic-pdf-text">
+<link rel="alternate" hreflang="en" href="https://doctor-pdf.com/fix-arabic-pdf-text">
+<link rel="alternate" hreflang="ar" href="https://doctor-pdf.com/ar/fix-arabic-pdf-text">
+<link rel="alternate" hreflang="x-default" href="https://doctor-pdf.com/fix-arabic-pdf-text">
+<meta property="og:title" content="حل مشكلة الحروف العربية المتقطعة والمقلوبة عند النسخ من PDF">
+<meta property="og:description" content="لماذا يخرج النص العربي مقلوباً أو متقطعاً من PDF، وكيف تحصل على النص الصحيح داخل متصفحك بدون رفع الملف.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://doctor-pdf.com/ar/fix-arabic-pdf-text">
+<meta property="og:site_name" content="Doctor PDF">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:locale:alternate" content="en_US">
+<script>if(location.hostname==='mypdftools-1lg.pages.dev')location.replace('https://doctor-pdf.com'+location.pathname+location.search+location.hash);</script>
+<script>/* dpdf-perf-v1: load GA after the page is ready */addEventListener("load",function(){setTimeout(function(){var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id=G-4SP6D9Z565";document.head.appendChild(s);},1500);});</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-4SP6D9Z565');</script>
+<script>
+(function(){
+  var d=localStorage.getItem('dpdf_dark');
+  if(d==='1'||(d===null&&matchMedia('(prefers-color-scheme:dark)').matches))document.documentElement.setAttribute('data-theme','dark');
+  document.documentElement.lang='ar';
+  document.documentElement.dir='rtl';
+})();
+</script>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root{
+  --bg:#fff;--bg2:#f8f8f8;--bg3:#f1f1f1;
+  --text:#1a1a1a;--text2:#555;--text3:#888;
+  --border:#e0e0e0;--border2:#d0d0d0;
+  --primary:#6366f1;--primary-h:#4f46e5;--primary-light:#eef2ff;--secondary:#8b5cf6;
+  --danger:#ef4444;--danger-light:#fef2f2;
+  --success:#22c55e;--success-light:#f0fdf4;
+  --radius:14px;--radius-sm:6px;
+  --font-en:'Inter',sans-serif;--font-ar:'Cairo',sans-serif;
+}
+[data-theme="dark"]{
+  --bg:#18181b;--bg2:#1f1f23;--bg3:#27272a;
+  --text:#fafafa;--text2:#a1a1aa;--text3:#71717a;
+  --border:#3f3f46;--border2:#52525b;
+  --primary-light:#312e81;--danger-light:#2d1010;--success-light:#052e16;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font-ar);background:var(--bg);color:var(--text);min-height:100vh;transition:background .3s,color .3s;overflow-x:hidden}
+html[lang="en"] body{font-family:var(--font-en)}
+.nav{height:56px;background:var(--bg);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0;z-index:100;position:sticky;top:0}
+.nav-logo{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;font-size:17px;color:var(--primary)}
+.nav-logo svg{width:28px;height:28px}
+.nav-sep{flex:1}
+.nav-privacy{display:flex;align-items:center;gap:5px;padding:4px 10px;background:var(--success-light);border:1px solid var(--success);border-radius:20px;font-size:11px;font-weight:600;color:var(--success);white-space:nowrap}
+.nav-privacy svg{width:12px;height:12px}
+.nav-btn{height:34px;padding:0 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text2);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s;font-family:inherit}
+.nav-btn:hover{background:var(--bg3);color:var(--text)}
+@media(max-width:700px){.nav-privacy span{display:none}}
+.wrap{max-width:860px;margin:0 auto;padding:36px 24px 72px}
+.page-hero{text-align:center;padding:8px 0 24px}
+.page-hero h1{font-size:clamp(1.5em,3.4vw,2.05em);font-weight:900;line-height:1.35;margin-bottom:12px}
+.page-hero p{font-size:1.05em;color:var(--text2);max-width:660px;margin:0 auto;line-height:1.8}
+.hero-cta{text-align:center;margin:4px 0 8px}
+.content h2{font-size:1.45em;font-weight:800;margin:40px 0 14px;color:var(--text)}
+.content h3{font-size:1.15em;font-weight:800;margin:26px 0 10px;color:var(--text)}
+.content p{line-height:1.9;color:var(--text2);margin:0 0 16px;font-size:1.02em}
+.content ul,.content ol{margin:0 0 18px;padding-inline-start:22px;color:var(--text2);line-height:1.9}
+.content li{margin-bottom:8px}
+.content strong{color:var(--text)}
+.content a.inline{color:var(--primary);text-decoration:none;font-weight:600}
+.content a.inline:hover{text-decoration:underline}
+.cmp{width:100%;border-collapse:collapse;margin:8px 0 10px;font-size:.95em;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.cmp th,.cmp td{padding:11px 12px;text-align:center;border-bottom:1px solid var(--border);color:var(--text2)}
+.cmp th{background:var(--bg2);font-weight:700;color:var(--text)}
+.cmp tbody th{text-align:start;font-weight:600;color:var(--text);background:var(--bg2)}
+.cmp td.full{color:var(--success);font-weight:800}
+.cmp td.bad{color:var(--danger);font-weight:700}
+.cmp td.txt{text-align:start}
+.cmp tr:last-child td,.cmp tr:last-child th{border-bottom:none}
+.cmp-wrap{overflow-x:auto;margin-bottom:8px}
+.cmp-note{font-size:.88em!important;color:var(--text3)!important;margin-bottom:22px!important}
+.note{background:var(--primary-light);border:1px solid var(--border);border-inline-start:4px solid var(--primary);border-radius:10px;padding:14px 18px;margin:6px 0 20px}
+.note p{margin:0!important;color:var(--text)!important}
+.faq-i{border-top:1px solid var(--border);padding:18px 0}
+.faq-i:last-child{border-bottom:1px solid var(--border)}
+.faq-q{font-size:1.06em;font-weight:700;margin:0 0 8px;color:var(--text)!important}
+.faq-i p{margin:0}
+.cta{display:inline-block;margin-top:20px;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#fff;text-decoration:none;font-weight:700;padding:14px 28px;border-radius:var(--radius);box-shadow:0 8px 24px rgba(99,102,241,.3)}
+.updated{font-size:.85em;color:var(--text3);text-align:center;margin-top:10px}
+footer{border-top:1px solid var(--border);padding:20px 32px;text-align:center;color:var(--text2);font-size:.78em}
+footer a{color:var(--primary);text-decoration:none}
+
+/* dpdf-forms-nav-v1: "Forms" in the nav bar on wide screens; phones reach it through the tools menu and the homepage card */
+.nav-forms{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:var(--radius-sm,6px);color:var(--text,var(--tx));text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+.nav-forms:hover{background:var(--bg3)}
+@media(max-width:860px){.nav-forms{display:none}}
+/* dpdf-nav-fit-v1 */
+@media(max-width:430px){
+  .nav{padding:0 12px;gap:8px}
+  .nav-logo{font-size:0;gap:0}
+  .wrap{padding:28px 16px 56px}
+  .cmp th,.cmp td{padding:9px 7px}
+}
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-logo" href="/ar/">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="dpdfLogoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366F1"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><g transform="translate(50 50) skewX(-7) translate(-50 -50)"><rect x="6" y="4" width="88" height="92" rx="22" fill="url(#dpdfLogoG)"/></g><path d="M24 22H50a28 28 0 0 1 0 56H24Z" fill="#fff"/></svg>
+    Doctor PDF
+  </a>
+  <div class="nav-sep"></div>
+  <a class="nav-forms" href="forms/"><span id="T_formsNav">النماذج</span></a>
+  <div class="nav-privacy">
+    <svg viewBox="0 0 12 12" fill="none"><path d="M6 1l4 1.5v3C10 8.5 6 11 6 11S2 8.5 2 5.5v-3L6 1z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+    <span>خصوصية 100%</span>
+  </div>
+  <button class="nav-btn" id="themeBtn" title="السمة" aria-label="الوضع الليلي">
+    <svg id="iconSun" viewBox="0 0 16 16" fill="none" width="14"><circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.5 3.5l1.5 1.5M11 11l1.5 1.5M3.5 12.5L5 11M11 5l1.5-1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <svg id="iconMoon" viewBox="0 0 16 16" fill="none" width="14" style="display:none"><path d="M13 9.5A5.5 5.5 0 016.5 3c0-.5.1-1 .2-1.5A6.5 6.5 0 1014 10c-.2 0-.5-.1-.7-.1.2.3.5.9.7 1.5z" stroke="currentColor" stroke-width="1.5"/></svg>
+  </button>
+  <button class="nav-btn" id="langBtn" title="اللغة" aria-label="English">
+    <svg viewBox="0 0 16 16" fill="none" width="14"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2"/><path d="M8 2c-2 2-2 10 0 12M2 8h12" stroke="currentColor" stroke-width="1.2"/></svg>
+    <span>EN</span>
+  </button>
+</nav>
+
+<div class="wrap">
+  <div class="page-hero">
+    <h1>حل مشكلة الحروف العربية المتقطعة والمقلوبة عند النسخ من PDF</h1>
+    <p>تنسخ فقرة عربية من ملف PDF فتظهر عندك «إىل اجلنة اليت» بدلاً من «إلى الجنة التي»، أو تلتصق الكلمات ببعضها، أو تختفي ألف «لا». في هذه الصفحة نشرح لماذا يحدث ذلك، وكيف تحصل على النص الصحيح في ثوانٍ، داخل متصفحك، دون رفع ملفك إلى أي خادم.</p>
+  </div>
+  <div class="hero-cta"><a class="cta" href="/ar/extract-text">استخرج النص الصحيح من ملفك الآن ←</a></div>
+
+  <div class="content">
+    <h2>شكل المشكلة: أمثلة حقيقية</h2>
+    <p>هذه أخطاء وجدناها فعلاً في ملفات PDF عربية حقيقية: عقود ونماذج حكومية وكتب وملفات حُفظت من Microsoft Word. إن رأيت شيئاً منها في نصك المنسوخ، فهذه الصفحة لك.</p>
+    <div class="cmp-wrap"><table class="cmp">
+      <thead><tr><th>ما يظهر عند النسخ</th><th>النص الصحيح</th><th>السبب</th></tr></thead>
+      <tbody>
+        <tr><td class="bad">إىل اجلنة اليت</td><td class="full">إلى الجنة التي</td><td class="txt">حرفان رُسما شكلاً واحداً، فخرجا بترتيب معكوس</td></tr>
+        <tr><td class="bad">خالل، كابالت</td><td class="full">خلال، كابلات</td><td class="txt">شكل «لا» قُرئ بالعكس: ألف ثم لام</td></tr>
+        <tr><td class="bad">بل معنى</td><td class="full">بلا معنى</td><td class="txt">نسخ Word القديمة كتبت لشكل «لا» حرف اللام وحده</td></tr>
+        <tr><td class="bad">علىأمي يكبرني</td><td class="full">على أمي يكبرني</td><td class="txt">المسافة لم تُكتب حرفاً في الملف، بل فراغاً بين كلمتين</td></tr>
+        <tr><td class="bad">ًقليل</td><td class="full">قليلًا</td><td class="txt">التنوين رُسم قطعة مستقلة فقُرئ قبل كلمته</td></tr>
+        <tr><td class="bad">عىل أم يكبر ن</td><td class="full">على أمي يكبرني</td><td class="txt">في خط Calibri، يعطي Word كل شكل حرفاً واحداً من أول كلمة ظهر فيها</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2>لماذا يخرج النص العربي مقلوباً أو متقطعاً؟</h2>
+    <p>ملف PDF لا يحفظ الجملة كما كتبتها. هو يحفظ «رسمة» كل حرف ومكانها على الصفحة، ومعها جدول صغير يقول: هذا الشكل هو حرف كذا. أي برنامج تنسخ منه، سواء كان قارئ PDF أو المتصفح، يعيد بناء الجملة من هذه الرسومات. في الإنجليزية الأمر سهل: كل حرف شكل مستقل، والسطر يُقرأ من اليسار. أما العربية فتجمع أربع صعوبات:</p>
+    <ul>
+      <li><strong>الحروف المتصلة:</strong> كثير من الأشكال تجمع حرفين أو أكثر، مثل «لا» و«لله» و«لم». على القارئ أن يفك كل شكل إلى حروفه بالترتيب الصحيح، وإلا خرجت «خالل» بدلاً من «خلال». وبعض الملفات تحفظ كل حرف بصورته المرسومة (أول الكلمة أو وسطها أو آخرها) بدلاً من الحرف نفسه، فيخرج النص حروفاً منفصلة لا تتصل، ولا يجده البحث.</li>
+      <li><strong>الاتجاه:</strong> برامج كثيرة ترسم السطر العربي من اليسار إلى اليمين. يجب أن يُعكس إلى ترتيب القراءة دون أن تنعكس الأرقام والكلمات الإنجليزية التي بداخله.</li>
+      <li><strong>المسافات:</strong> في ملفات Word كثيراً ما لا تُكتب المسافة حرفاً، بل تُترك فراغاً بين الكلمتين. القارئ يقيس الفراغ ويقرر: مسافة أم لا؟ والخطوط العربية تختلف كثيراً في عرض المسافة، فهي في Sakkal Majalla أضيق بكثير منها في Arial.</li>
+      <li><strong>الجدول نفسه قد يكون خاطئاً:</strong> نسخ Microsoft Word قبل 2026 تعطي كل شكل معنى واحداً، تأخذه من أول كلمة ظهر فيها. فإن ظهر شكل «لا» أول مرة في «قليلًا» وعليه تنوين، صار في الملف كله «ل» فقط، وكل «بلا» تُقرأ «بل».</li>
+    </ul>
+    <div class="note"><p>لهذا لا يفيد غالباً أن تلصق النص في Notepad أولاً، أو أن تغيّر اتجاه الفقرة في Word. هذا يغيّر اتجاه السطر فقط، أما الحروف التي خرجت خاطئة فتبقى خاطئة. الحل أن يُقرأ الملف نفسه من جديد بقارئ يعرف هذه الحالات.</p></div>
+
+    <h2>اعرف نوع ملفك أولاً (10 ثوانٍ)</h2>
+    <ul>
+      <li><strong>تستطيع تحديد الكلمات بالماوس؟</strong> الملف فيه نص حقيقي، والحل هو <a class="inline" href="/ar/extract-text">أداة استخراج النص</a>.</li>
+      <li><strong>لا يتحدد شيء، أو تتحدد الصفحة كلها كصورة؟</strong> الملف ممسوح ضوئياً، ولا يوجد فيه نص أصلاً. استخدم <a class="inline" href="/ar/ocr">أداة التعرّف الضوئي على الحروف (OCR)</a>، وهي تقرأ العربية من الصورة.</li>
+      <li><strong>النص المنسوخ رموز أو حروف لاتينية أو يونانية لا معنى لها؟</strong> جدول الحروف داخل الملف تالف. لا يستطيع أي برنامج إصلاح ذلك من النص نفسه، والحل أيضاً هو OCR.</li>
+    </ul>
+
+    <h2>الحل: استخرج النص الصحيح في 3 خطوات</h2>
+    <ol>
+      <li>افتح <a class="inline" href="/ar/extract-text">أداة استخراج النص</a> وأسقط ملف PDF في الصفحة، أو اضغط لاختياره.</li>
+      <li>تقرأ الأداة كل صفحة وتعيد بناء السطور: تفك الأشكال المتصلة بترتيبها الصحيح، وتعيد الألف الناقصة من «لا» والهاء الناقصة من «الله»، وتضع المسافات والتنوين في أماكنها، وتُبقي الأرقام والإنجليزية في اتجاهها.</li>
+      <li>انسخ النص أو حمّله كملف نصي. وإن أردت ملف Word قابلاً للتعديل، استخدم <a class="inline" href="/ar/pdf-to-word">تحويل PDF إلى Word</a>، فهو يقرأ النص بالطريقة نفسها.</li>
+    </ol>
+    <p>كل ذلك يتم داخل متصفحك. ملفك لا يُرفع إلى أي خادم، ويمكنك التأكد بنفسك كما نشرح في صفحة <a class="inline" href="/ar/privacy-security">الخصوصية والأمان</a>. ولو أردت تعديل سطر عربي داخل الملف نفسه، فأداة <a class="inline" href="/ar/edit-pdf">تعديل PDF</a> تقرأ السطر بالدقة نفسها عندما تضغط «تعديل نص».</p>
+
+    <h2>اختبرناها بالأرقام</h2>
+    <p>كتبنا نصاً عربياً معروفاً من 181 كلمة، فيه «لا» و«الله» وتنوين وأرقام وكلمات إنجليزية داخل السطور، وحفظناه PDF من Microsoft Word بكل خط من الخطوط الشائعة. ثم أدخلنا كل ملف في أدواتنا الثلاث، وعددنا الكلمات التي خرجت مطابقة للأصل حرفاً بحرف، <strong>مع التشكيل</strong>.</p>
+    <div class="cmp-wrap"><table class="cmp">
+      <thead><tr><th>الخط في Word</th><th>استخراج النص</th><th>PDF إلى Word</th><th>تعديل نص في PDF</th></tr></thead>
+      <tbody>
+        <tr><th>Arial</th><td class="full">181 من 181</td><td class="full">181 من 181</td><td class="full">181 من 181</td></tr>
+        <tr><th>Times New Roman</th><td class="full">181 من 181</td><td class="full">181 من 181</td><td class="full">181 من 181</td></tr>
+        <tr><th>Tahoma</th><td class="full">181 من 181</td><td class="full">181 من 181</td><td class="full">181 من 181</td></tr>
+        <tr><th>Dubai</th><td class="full">181 من 181</td><td class="full">181 من 181</td><td class="full">181 من 181</td></tr>
+        <tr><th>Calibri</th><td class="full">181 من 181</td><td class="full">181 من 181</td><td class="full">181 من 181</td></tr>
+        <tr><th>Segoe UI</th><td>179 من 181</td><td>179 من 181</td><td>179 من 181</td></tr>
+        <tr><th>Simplified Arabic</th><td>177 من 181</td><td>177 من 181</td><td>177 من 181</td></tr>
+        <tr><th>Sakkal Majalla</th><td>173 من 181</td><td>173 من 181</td><td>174 من 181</td></tr>
+        <tr><th>Traditional Arabic</th><td>165 من 181</td><td>165 من 181</td><td>165 من 181</td></tr>
+        <tr><th>Arabic Typesetting</th><td>152 من 181</td><td>152 من 181</td><td>152 من 181</td></tr>
+      </tbody>
+    </table></div>
+    <p class="cmp-note">آخر قياس: 2 ديسمبر 2026. الخطوط الأقل من 181 ما زلنا نعمل عليها، ونحدّث الجدول مع كل إصلاح.</p>
+
+    <h3>وماذا تعطي البرامج الأخرى؟</h3>
+    <p>للمقارنة، أدخلنا الملفات نفسها في PDFium، وهو محرك PDF الموجود داخل متصفح Chrome (النسخة التي اختبرناها: مكتبة ‎@hyzyla/pdfium 2.1.13). هنا عددنا الكلمات <strong>دون</strong> التشكيل، لأن المقارنة على الحروف:</p>
+    <div class="cmp-wrap"><table class="cmp">
+      <thead><tr><th>الملف</th><th>Doctor PDF</th><th>PDFium</th></tr></thead>
+      <tbody>
+        <tr><th>Word · Calibri</th><td class="full">181 من 181</td><td>95 من 181</td></tr>
+        <tr><th>Word · Sakkal Majalla</th><td>174 من 181</td><td>81 من 181</td></tr>
+        <tr><th>Word · Traditional Arabic</th><td>165 من 181</td><td>121 من 181</td></tr>
+        <tr><th>Word · Arial</th><td class="full">181 من 181</td><td>168 من 181</td></tr>
+        <tr><th>Word · Segoe UI</th><td>179 من 181</td><td>176 من 181</td></tr>
+        <tr><th>صفحة كتاب كل حرف فيها قطعة منفصلة</th><td>27 من 31</td><td>30 من 31</td></tr>
+      </tbody>
+    </table></div>
+    <p class="cmp-note">في ملف Arial مثلاً قرأ PDFium «بلا معنى» على أنها «بل معنى». وفي صفحة الكتاب الأخيرة كان PDFium أدق منا، ونعمل على هذه الحالة. لم نختبر Adobe Acrobat ولا مواقع التحويل الأخرى، لذلك لا نقول إنها تخطئ: جرّب ملفك بنفسك وقارن.</p>
+
+    <h2>متى لا تكفي أي أداة نصية؟</h2>
+    <ul>
+      <li><strong>الملف الممسوح ضوئياً:</strong> صورة لا نص فيها. استخدم <a class="inline" href="/ar/ocr">OCR</a>.</li>
+      <li><strong>جدول الحروف التالف:</strong> إن خرج النص رموزاً أو حروفاً غريبة في كل الصفحات، فالمعلومة ضاعت من الملف نفسه، وOCR هو الطريق.</li>
+      <li><strong>النص المشكول بالكامل:</strong> الآيات المشكولة بكل حركاتها قد تخرج حركاتها في غير موضعها. راجعها، أو انسخها من مصدرها الأصلي.</li>
+      <li><strong>الكتب التي يُرسم فيها كل حرف وحده:</strong> أغلب الكلمات تخرج صحيحة، وقد تنفصل كلمة هنا أو هناك.</li>
+    </ul>
+
+    <h2>إن كنت أنت من يصنع ملف PDF</h2>
+    <ul>
+      <li>إن كان عندك ملف Word الأصلي، انسخ منه هو لا من الـPDF.</li>
+      <li>في اختبارنا، ملف حفظه Word في ديسمبر 2026 (الإصدار 16.0.20625) كتب «لا» و«الله» في جدول الحروف كاملتين، بينما قد تقطعهما الإصدارات الأقدم. حدّث Office إن استطعت.</li>
+      <li>إن كان الناس سينسخون من ملفك، فالخطوط Arial وTimes New Roman وTahoma وDubai قُرئت عندنا كاملة 181 من 181.</li>
+      <li>لا تحفظ المستند كصورة («الطباعة كصورة»)، فهذا يمحو النص تماماً.</li>
+    </ul>
+
+    <h2>أسئلة شائعة</h2>
+    <div class="faq-i"><p class="faq-q">لماذا يظهر النص العربي مقلوباً عند النسخ من PDF؟</p><p>لأن ملف PDF يحفظ أشكال الحروف وأماكنها لا الجملة نفسها، وكثير من الملفات ترسم السطر العربي من اليسار. البرنامج الذي تنسخ منه يجب أن يعيد ترتيب الحروف والكلمات، وكثير من البرامج يخطئ في ذلك مع العربية.</p></div>
+    <div class="faq-i"><p class="faq-q">هل يكفي أن ألصق النص في Notepad أو أغيّر اتجاه الفقرة؟</p><p>لا في أغلب الحالات. تغيير الاتجاه يصحح ترتيب السطر فقط، أما الحروف المعكوسة داخل الكلمة أو الألف الناقصة فتبقى كما هي. الحل أن يُقرأ ملف PDF نفسه من جديد بأداة تعرف هذه الحالات.</p></div>
+    <div class="faq-i"><p class="faq-q">هل يُرفع ملفي إلى أي خادم؟</p><p>لا. استخراج النص وتحويل PDF إلى Word يتمان بالكامل داخل متصفحك، وملفك لا يغادر جهازك.</p></div>
+    <div class="faq-i"><p class="faq-q">ماذا لو كان الملف ممسوحاً ضوئياً؟</p><p>الملف الممسوح صورة لا تحتوي نصاً، فلن ينفع النسخ منه. استخدم أداة OCR في Doctor PDF، وهي تتعرّف على النص العربي والإنجليزي من الصورة.</p></div>
+    <div class="faq-i"><p class="faq-q">هل الأداة تنجح مع كل الخطوط؟</p><p>في اختبارنا قرأت 181 كلمة من 181 مع التشكيل في Arial وTimes New Roman وTahoma وDubai وCalibri، وأقل من ذلك في خطوط أخرى مثل Arabic Typesetting (152 من 181). الأرقام كاملة في الجدول أعلاه.</p></div>
+    <div class="faq-i"><p class="faq-q">هل الخدمة مجانية؟</p><p>نعم، مجانية بالكامل، بدون تسجيل وبدون حدود يومية وبدون علامة مائية.</p></div>
+
+    <div style="text-align:center">
+      <a class="cta" href="/ar/extract-text">استخرج النص من ملفك الآن ←</a>
+      <p class="updated">اقرأ أيضاً: <a class="inline" href="/ar/arabic-pdf-to-word">تحويل PDF عربي إلى Word بدون تقطيع أو قلب الحروف</a></p>
+    </div>
+  </div>
+</div>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"حل مشكلة الحروف العربية المتقطعة والمقلوبة عند النسخ من PDF","description":"لماذا يخرج النص العربي مقلوباً أو متقطعاً عند نسخه من PDF، وكيف تحصل على النص الصحيح داخل متصفحك بدون رفع الملف.","inLanguage":"ar","datePublished":"2026-12-02","dateModified":"2026-12-02","mainEntityOfPage":"https://doctor-pdf.com/ar/fix-arabic-pdf-text","author":{"@type":"Organization","name":"Doctor PDF","url":"https://doctor-pdf.com/ar/"},"publisher":{"@type":"Organization","name":"Doctor PDF","url":"https://doctor-pdf.com/ar/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Doctor PDF","item":"https://doctor-pdf.com/ar/"},{"@type":"ListItem","position":2,"name":"حل مشكلة الحروف العربية المتقطعة في PDF","item":"https://doctor-pdf.com/ar/fix-arabic-pdf-text"}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"لماذا يظهر النص العربي مقلوباً عند النسخ من PDF؟","acceptedAnswer":{"@type":"Answer","text":"لأن ملف PDF يحفظ أشكال الحروف وأماكنها لا الجملة نفسها، وكثير من الملفات ترسم السطر العربي من اليسار. البرنامج الذي تنسخ منه يجب أن يعيد ترتيب الحروف والكلمات، وكثير من البرامج يخطئ في ذلك مع العربية."}},{"@type":"Question","name":"هل يكفي أن ألصق النص في Notepad أو أغيّر اتجاه الفقرة؟","acceptedAnswer":{"@type":"Answer","text":"لا في أغلب الحالات. تغيير الاتجاه يصحح ترتيب السطر فقط، أما الحروف المعكوسة داخل الكلمة أو الألف الناقصة فتبقى كما هي. الحل أن يُقرأ ملف PDF نفسه من جديد بأداة تعرف هذه الحالات."}},{"@type":"Question","name":"هل يُرفع ملفي إلى أي خادم؟","acceptedAnswer":{"@type":"Answer","text":"لا. استخراج النص وتحويل PDF إلى Word يتمان بالكامل داخل متصفحك، وملفك لا يغادر جهازك."}},{"@type":"Question","name":"ماذا لو كان الملف ممسوحاً ضوئياً؟","acceptedAnswer":{"@type":"Answer","text":"الملف الممسوح صورة لا تحتوي نصاً، فلن ينفع النسخ منه. استخدم أداة OCR في Doctor PDF، وهي تتعرّف على النص العربي والإنجليزي من الصورة."}},{"@type":"Question","name":"هل الأداة تنجح مع كل الخطوط؟","acceptedAnswer":{"@type":"Answer","text":"في اختبارنا قرأت 181 كلمة من 181 مع التشكيل في Arial وTimes New Roman وTahoma وDubai وCalibri، وأقل من ذلك في خطوط أخرى مثل Arabic Typesetting (152 من 181). الأرقام كاملة في الجدول أعلاه."}},{"@type":"Question","name":"هل الخدمة مجانية؟","acceptedAnswer":{"@type":"Answer","text":"نعم، مجانية بالكامل، بدون تسجيل وبدون حدود يومية وبدون علامة مائية."}}]}]}</script>
+
+<footer><p>© 2026 Doctor PDF · كل المعالجة داخل متصفحك · ملفاتك لا تغادر جهازك · <a href="/ar/">الرئيسية</a></p></footer>
+
+<script>
+function applyTheme(dark){
+  document.documentElement.setAttribute('data-theme',dark?'dark':'');
+  document.getElementById('iconSun').style.display=dark?'none':'';
+  document.getElementById('iconMoon').style.display=dark?'':'none';
+  localStorage.setItem('dpdf_dark',dark?'1':'0');
+}
+applyTheme(document.documentElement.getAttribute('data-theme')==='dark');
+document.getElementById('themeBtn').onclick=function(){applyTheme(document.documentElement.getAttribute('data-theme')!=='dark');};
+document.getElementById('langBtn').onclick=function(){localStorage.setItem('dpdf_lang','en');location.href='/fix-arabic-pdf-text';};
+</script>
+<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "e55edcf19fc84aa49ad61fd80da69995"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
