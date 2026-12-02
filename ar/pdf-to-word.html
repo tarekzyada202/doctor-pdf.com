@@ -387,7 +387,7 @@ html[lang="en"] .help-cta .ar{display:none}
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 
-<script src="/js/ar-text.js?v=20261202c"></script>
+<script src="/js/ar-text.js?v=20261202d"></script>
 <script src="/js/pdf-layout.js?v=20261202a"></script>
 <script>
 // ══════════════════════════════════════════
@@ -592,6 +592,7 @@ async function loadPDF(file) {
          reading order, which swaps the letters of a joined glyph. unfoldForms (js/ar-text.js) does it afterwards. */
       const content = await page.getTextContent({ disableNormalization: true });
       try { unfoldForms(content); } catch(e) {}
+      try { if (_olRef) fixPieceShift(_olRef, content); } catch(e) {}   /* pieces pdf.js placed off the glyphs the page draws (js/ar-text.js, A-031) */
       try { if (_olRef) fixRtlLigatures(_olRef, content); } catch(e) {}
       try { if (_olRef) await repairWordLigatures(_olRef, content, page); } catch(e) {}   /* letters Word's map cut from a ligature (js/ar-text.js) */
       /* a Word file set in Calibri carries wrong text for joined letters (alef maksura and yeh go missing): read them from the glyphs (js/ar-text.js) */

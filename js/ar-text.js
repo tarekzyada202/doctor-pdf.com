@@ -388,17 +388,20 @@ function patchWordLigItems(content, id, gl, fix, letters, isMk) {
    used only for a font named Calibri whose ordinary letters agree with it. */
 
 /* every glyph a page draws, in the order it is drawn: { f: font id, gid, u: the file's text for it, zero: no advance,
-   x, y: left end on the baseline (page units), w: its own width, fs: font size on the page, m: the 2x2 part of its matrix } */
+   x, y: left end on the baseline (page units), w: its own width, fs: font size on the page, m: the 2x2 part of its matrix,
+   sh: how far right of x pdf.js's text content puts the glyph (see fixPieceShift), sh1: the same for what comes right
+   after it, run: which text position it continues
+   (a new one starts at every Td, Tm, T* and BT), ws: its text is a space for pdf.js, flat: upright, unrotated text } */
 function pageGlyphs(ol) {
   const O = pdfjsLib.OPS;
   const mul = (a, b) => [a[0]*b[0] + a[2]*b[1], a[1]*b[0] + a[3]*b[1], a[0]*b[2] + a[2]*b[3], a[1]*b[2] + a[3]*b[3], a[0]*b[4] + a[2]*b[5] + a[4], a[1]*b[4] + a[3]*b[5] + a[5]];
   let g = { ctm: [1, 0, 0, 1, 0, 0], f: '', size: 0, dir: 1, tc: 0, tw: 0, th: 1, tl: 0, rise: 0 };
   const stack = [];
-  let tm = [1, 0, 0, 1, 0, 0], tlm = tm;
+  let tm = [1, 0, 0, 1, 0, 0], tlm = tm, sh = 0, run = 0;
   const out = [];
   const push = () => { stack.push(Object.assign({}, g)); };
   const pop = () => { if (stack.length) g = stack.pop(); };
-  const move = (x, y) => { tlm = mul(tlm, [1, 0, 0, 1, x, y]); tm = tlm; };
+  const move = (x, y) => { tlm = mul(tlm, [1, 0, 0, 1, x, y]); tm = tlm; sh = 0; run++; };
   for (let i = 0; i < ol.fnArray.length; i++) {
     const fn = ol.fnArray[i], a = ol.argsArray[i];
     if (fn === O.save) push();
@@ -406,7 +409,7 @@ function pageGlyphs(ol) {
     else if (fn === O.transform) g.ctm = mul(g.ctm, a);
     else if (fn === O.paintFormXObjectBegin) { push(); if (Array.isArray(a[0]) && a[0].length === 6) g.ctm = mul(g.ctm, a[0]); }
     else if (fn === O.paintFormXObjectEnd) pop();
-    else if (fn === O.beginText) { tm = [1, 0, 0, 1, 0, 0]; tlm = tm; }
+    else if (fn === O.beginText) { tm = [1, 0, 0, 1, 0, 0]; tlm = tm; sh = 0; run++; }
     else if (fn === O.setFont) { g.f = a[0]; g.size = Math.abs(a[1]); g.dir = a[1] < 0 ? -1 : 1; }
     else if (fn === O.setCharSpacing) g.tc = a[0];
     else if (fn === O.setWordSpacing) g.tw = a[0];
@@ -415,7 +418,7 @@ function pageGlyphs(ol) {
     else if (fn === O.setTextRise) g.rise = a[0];
     else if (fn === O.moveText) move(a[0], a[1]);
     else if (fn === O.setLeadingMoveText) { g.tl = a[1]; move(a[0], a[1]); }
-    else if (fn === O.setTextMatrix) { tm = [a[0], a[1], a[2], a[3], a[4], a[5]]; tlm = tm; }
+    else if (fn === O.setTextMatrix) { tm = [a[0], a[1], a[2], a[3], a[4], a[5]]; tlm = tm; sh = 0; run++; }
     else if (fn === O.nextLine) move(0, g.tl);
     else if (fn === O.showText) {
       const list = a[0];
@@ -431,15 +434,93 @@ function pageGlyphs(ol) {
         const M = mul(g.ctm, tm), kx = Math.hypot(M[0], M[1]), ky = Math.hypot(M[2], M[3]);
         const own = (c.width || 0) / 1000 * g.size * g.th;
         const adv = (own / g.th + g.tc + (c.isSpace ? g.tw : 0)) * g.th * g.dir;
-        last = { f: g.f, gid: c.originalCharCode, u: typeof c.unicode === 'string' ? c.unicode : '', zero: !c.width,
+        const u = typeof c.unicode === 'string' ? c.unicode : '', ws = /^\s/.test(u);
+        last = { f: g.f, gid: c.originalCharCode, u: u, zero: !c.width,
           x: M[2] * g.rise + M[4], y: M[3] * g.rise + M[5], w: own * kx, fs: g.size * ky, adv: adv * kx, back: 0, kx: kx,
-          m: [M[0] * g.size * g.th, M[1] * g.size * g.th, M[2] * g.size, M[3] * g.size] };
+          m: [M[0] * g.size * g.th, M[1] * g.size * g.th, M[2] * g.size, M[3] * g.size],
+          sh: sh, run: run, ws: ws, flat: M[0] > 0 && Math.abs(M[1]) < M[0] * 1e-6 && Math.abs(M[2]) < M[0] * 1e-6 };
         out.push(last);
+        /* pdf.js adds the word spacing after a glyph whose text is a space; the page, after the one-byte character 32 */
+        if (ws !== !!c.isSpace) sh += (ws ? g.tw : -g.tw) * g.th * M[0];
+        last.sh1 = sh;
         tm = mul(tm, [1, 0, 0, 1, adv, 0]);
       }
     }
   }
   return out;
+}
+
+/* ── Pieces pdf.js places off the glyphs the page draws (A-031) ─────────────────────────────────────────────
+   pdf.js 3.11 works out where a piece of its text content sits from its own pass over the text operators, and adds the
+   word spacing (Tw) after every glyph whose text is a space. The PDF rules - and pdf.js's own renderer - add it after the
+   one-byte character 32 only. Acrobat's PDFMaker draws the spaces of an Arabic Word file with a two-byte code (3) and
+   sets Tw against a negative Tc, so after every such space the rest of the run was placed up to 8 points right of the
+   ink: in the Arabic contract "اى رسوم خاصه بسيوا على المالك" came out "اى رسومخاصه ب سيوا" (the piece «خاصه ب» was
+   placed from x 431.3 and drawn from 427.2) in all four text tools.
+   fixPieceShift(ol, content) moves each piece back to where its first glyph is drawn and ends it where its last glyph
+   ends; a piece of spaces only moves with the glyph before it. It returns how many pieces it moved. A file that showed
+   such a shift of a twentieth of the font size or more is noted (fixPieceShift.files): extract-text and edit-pdf, which
+   fetch the operator list only on some pages, ask for it on every page of that file (mayNeedShiftFix). */
+function fixPieceShift(ol, content) {
+  const O = pdfjsLib.OPS;
+  let any = false;
+  for (let i = 0; i < ol.fnArray.length && !any; i++) if (ol.fnArray[i] === O.setWordSpacing && ol.argsArray[i][0]) any = true;
+  if (!any) return 0;                                         /* most pages never set the word spacing */
+  const gl = pageGlyphs(ol);
+  if (!gl.some(g => Math.abs(g.sh) > 0.01)) return 0;
+  const files = fixPieceShift.files || (fixPieceShift.files = {});
+  gl.forEach(g => { if (Math.abs(g.sh) >= g.fs * 0.05) files[g.f.split('_f')[0]] = true; });   /* font ids are g_d<file>_f<font> */
+  const line = new Map();                                     /* glyphs by font and baseline */
+  gl.forEach((g, i) => { if (!g.flat) return; const k = g.f + '|' + Math.round(g.y); (line.get(k) || line.set(k, []).get(k)).push(i); });
+  /* 1) the glyph each piece starts with: the one pdf.js placed where the piece starts */
+  const work = [], first = new Set();
+  for (const it of content.items) {
+    const t = it.transform;
+    if (typeof it.str !== 'string' || !t || !(t[0] > 0) || Math.abs(t[1]) > t[0] * 1e-6 || Math.abs(t[2]) > t[0] * 1e-6) continue;
+    const near = line.get(it.fontName + '|' + Math.round(t[5])) || [], tol = 0.02 + Math.abs(t[4]) * 1e-5;
+    let s = -1, best = tol, back = -1;
+    for (const i of near) {
+      const g = gl[i];
+      if (Math.abs(g.y - t[5]) > tol) continue;
+      const d = Math.abs(g.x + g.sh - t[4]);
+      if (!g.ws && (d < best || (s >= 0 && first.has(s) && !first.has(i) && d <= best))) { best = d; s = i; }   /* text drawn twice: one glyph each */
+      if (g.x + g.sh <= t[4] + tol && (back < 0 || g.x + g.sh > gl[back].x + gl[back].sh)) back = i;
+    }
+    if (s >= 0) first.add(s);
+    work.push({ it, t, tol, s, back });
+  }
+  /* 2) where each piece ends: its glyphs follow the first one in drawing order, in its font (pdf.js ends a piece where the
+     font changes), up to where pdf.js ends it or another piece starts. pdf.js goes on with a piece into the next run when
+     that run starts where the last one stopped; a run that starts further left (Acrobat draws a right-to-left line's runs
+     from the right) is another piece. */
+  let moved = 0;
+  for (const { it, t, tol, s, back } of work) {
+    let d0, d1;
+    if (s >= 0) {
+      const end = t[4] + (it.width || 0), g0 = gl[s];
+      let e = s, prev = g0;
+      for (let k = s + 1; k < gl.length; k++) {
+        const g = gl[k], px = g.x + g.sh;
+        if (first.has(k) || g.f !== g0.f || Math.abs(g.y - g0.y) > tol || px >= end - g.fs * 0.02) break;
+        if (g.run !== prev.run && px < prev.x + prev.sh - tol) break;
+        if (!g.ws) e = k;
+        prev = g;
+      }
+      d0 = g0.sh; d1 = gl[e].sh;
+    } else if (!it.str.trim() && back >= 0) {
+      d0 = d1 = gl[back].sh1;                                 /* spaces pdf.js put after a glyph move with what follows it */
+    } else continue;
+    if (Math.abs(d0) < 0.01 && Math.abs(d1) < 0.01) continue;
+    it.transform = t.slice(); it.transform[4] = t[4] - d0;
+    it.width = (it.width || 0) - (d1 - d0);
+    moved++;
+  }
+  fixPieceShift.last = moved;
+  return moved;
+}
+function mayNeedShiftFix(content) {
+  const S = fixPieceShift.files;
+  return !!S && content.items.some(it => it.fontName && S[it.fontName.split('_f')[0]]);
 }
 
 /* a zero-width glyph belongs to the letter it is drawn over */
