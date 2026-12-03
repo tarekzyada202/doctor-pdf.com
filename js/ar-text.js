@@ -260,6 +260,84 @@ function spaceAfter(pieces, i, gapF, fsKey) {
   return i - 1;
 }
 
+/* ── Brackets the page draws mirrored in an Arabic line (A-038) ─────────────────────────────────────────────
+   In a right-to-left line a bracket is shown mirrored: the "(" that opens "( أرضي )" stands on the right of the word.
+   Some programs write each bracket's text as it is shown, so when the line is put back in reading order (by pdf.js for a
+   right-to-left piece, by the line builders for a line drawn left to right) it comes out ") أرضي (" - in all four text
+   tools, on a Sharjah Municipality certificate and in thousands of lines of the test books ("]1[بن زيد", ")مترجم("). Other
+   programs write the text the right way and must be left alone ("جمنون-ضاد" reads right today; Chrome's engine, which
+   turns every bracket round, gets 3,203 of its lines wrong). So only a file that writes them mirrored is touched
+   (bracketsMirrored, below), and there each line is judged by itself, one bracket kind at a time:
+   its brackets are turned round only when that leaves fewer of them unpaired, and a line whose brackets already pair, or
+   that holds one bracket only (a quotation that goes on into the next line), is not touched. A bracket that closes right
+   after a Latin word or opens right before one is never turned ("(Relay) ثم )عربي(" keeps the Latin pair; a line
+   "Trays ) ... (Flexible" between two lines of a Latin list is left as it is - a first version paired those two).
+   bracketSwaps(text) - the indexes of the brackets to turn round (none for a line without Arabic); fixBrackets(text) -
+   the text with them turned; fixRunBrackets(runs, key) - the same across the pieces of one line (runs[i][key] = text). */
+function bracketSwaps(text) {
+  if (!/[؀-ۿ]/.test(text)) return [];
+  const letter = ch => /[A-Za-z؀-ۿ]/.test(ch), latin = ch => /[A-Za-z]/.test(ch);
+  const side = (i, step) => { for (let k = i + step; k >= 0 && k < text.length; k += step) if (letter(text[k])) return text[k]; return ''; };
+  const out = [];
+  for (const [o, c] of [['(', ')'], ['[', ']'], ['{', '}'], ['«', '»']]) {
+    const pos = [];
+    for (let i = 0; i < text.length; i++) if (text[i] === o || text[i] === c) pos.push(i);
+    if (pos.length < 2) continue;
+    const unpaired = turn => {
+      let depth = 0, lone = 0;
+      for (const i of pos) { const ch = turn.has(i) ? (text[i] === o ? c : o) : text[i]; if (ch === o) depth++; else if (depth) depth--; else lone++; }
+      return lone + depth;
+    };
+    /* a bracket that closes right after a Latin word, or opens right before one, belongs to that Latin phrase and is
+       never turned: "Trays )" closes "(Cable Trays" begun on the line before, "(Flexible" opens what goes on in the next */
+    const turn = new Set(pos.filter(i => text[i] === c ? !latin(side(i, -1)) : !latin(side(i, 1))));
+    if (unpaired(turn) < unpaired(new Set())) turn.forEach(i => out.push(i));
+  }
+  return out.sort((a, b) => a - b);
+}
+/* Whether a file writes its brackets mirrored is a habit of the program that made it, so the whole file decides: a line
+   that only pairs when turned is counted against a line that pairs as it is, page after page, and the lines are turned
+   only while the first kind are more. Measured on 45 files: the files that write them mirrored have almost
+   no line right (0002337: 3 right, 2,829 to turn; the Arabic contract 0 / 5), the others almost none to turn - and those
+   few are a bracket closing what began on the line before and one opening what goes on in the next ("السابقة) ...
+   متشابهة (رسـ"; Dr. Gilani's «التركيبات»: 919 right, 23 to turn; «جمنون-ضاد»: 2,439 / 13), which must stay.
+   bracketsMirrored(texts, key) - the finished lines of one page, key = the file (font ids are g_d<file>_f<font>):
+   true when this file's lines are to be turned. docKeyOf(content) gives the key of a page's text content. */
+function docKeyOf(content) {
+  const it = content && content.items && content.items.find(i => i.fontName);
+  return it ? it.fontName.split('_f')[0] : '';
+}
+function bracketsMirrored(texts, key) {
+  const S = bracketsMirrored.state || (bracketsMirrored.state = {}), s = S[key] || (S[key] = { right: 0, turn: 0 });
+  texts.forEach(t => {
+    if (!t || !/[؀-ۿ]/.test(t)) return;
+    if (bracketSwaps(t).length) { s.turn++; return; }
+    let n = 0, lone = 0;
+    for (const [o, c] of [['(', ')'], ['[', ']'], ['{', '}'], ['«', '»']]) {
+      let d = 0;
+      for (const ch of t) { if (ch === o) { d++; n++; } else if (ch === c) { n++; if (d) d--; else lone++; } }
+      lone += d;
+    }
+    if (n >= 2 && !lone) s.right++;
+  });
+  return s.turn > s.right;
+}
+function fixBrackets(text) {
+  const sw = bracketSwaps(text);
+  if (!sw.length) return text;
+  const M = { '(': ')', ')': '(', '[': ']', ']': '[', '{': '}', '}': '{', '«': '»', '»': '«' }, a = text.split('');
+  sw.forEach(i => { a[i] = M[a[i]] || a[i]; });
+  return a.join('');
+}
+function fixRunBrackets(runs, key) {
+  const text = runs.map(r => r[key] || '').join(''), sw = new Set(bracketSwaps(text));
+  if (!sw.size) return 0;
+  const M = { '(': ')', ')': '(', '[': ']', ']': '[', '{': '}', '}': '{', '«': '»', '»': '«' };
+  let at = 0;
+  runs.forEach(r => { const s = r[key] || ''; let t = ''; for (let k = 0; k < s.length; k++) t += sw.has(at + k) ? (M[s[k]] || s[k]) : s[k]; at += s.length; r[key] = t; });
+  return sw.size;
+}
+
 /* ── A space typed in English mode, drawn on the far side of the Latin word (A-034) ─────────────────────────
    In an Arabic Word file a space typed while the keyboard is in English becomes part of the Latin phrase, and Word draws
    it on the phrase's other side: the page itself shows "أوPhase Faults ، ففى" and "تستطيع نقل الـData  أو" - the Latin

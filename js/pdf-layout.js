@@ -198,7 +198,10 @@ function pageToLines(page, content, pageW, colors) {
     delete ln.chunks;
     if (ln.runs.some(r => r.str.trim() !== '')) out.push(ln);
   }
-  out.forEach(l => { fixVisualArabic(l); mergeRuns(l); });
+  out.forEach(l => fixVisualArabic(l));
+  /* in a file that writes its brackets mirrored they are turned round (bracketsMirrored, fixBrackets: js/ar-text.js, A-038) */
+  const turnBrackets = typeof bracketsMirrored === 'function' && bracketsMirrored(out.map(l => l.runs.map(r => r.str).join('')), docKeyOf(content));
+  out.forEach(l => { if (turnBrackets) fixRunBrackets(l.runs, 'str'); mergeRuns(l); });
   return out;
 }
 

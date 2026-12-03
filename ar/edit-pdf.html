@@ -448,7 +448,7 @@ html[lang="en"] .help-cta .ar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
 <script src="/js/pdf-unlock.js?v=20261009a"></script>
-<script src="/js/ar-text.js?v=20261203a"></script>
+<script src="/js/ar-text.js?v=20261203b"></script>
 <script src="/js/form-fill.js?v=20261002a"></script>
 <script>
 const LANGS={
@@ -943,6 +943,7 @@ async function extractTextRuns(p){
     const ff=fontFlags(p,ink[0].font);
     runs.push({text:txt,x:x0,y:ln.y-sz*0.80,w:Math.max(x1-x0,sz),h:sz*1.05,size:Math.max(7,Math.round(sz)),fam:ff.fam,bold:ff.bold,italic:ff.italic,rtl:isAr});
   });
+  try{if(bracketsMirrored(runs.map(r=>r.text),docKeyOf(tc)))runs.forEach(r=>{r.text=fixBrackets(r.text);});}catch(e){}   /* in a file that writes its brackets mirrored they are turned round (bracketsMirrored, fixBrackets: js/ar-text.js, A-038) */
   p.textRuns=runs;return runs;
 }
 async function handleEditText(p,pi,pos){
