@@ -438,7 +438,7 @@ html[lang="ar"] .text-block{font-family:var(--font-ar);direction:rtl;text-align:
 <script>
 (function(){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token":"e55edcf19fc84aa49ad61fd80da69995"}');document.body.appendChild(s)})();
 </script>
-<script src="/js/ar-text.js?v=20261202d"></script>
+<script src="/js/ar-text.js?v=20261202e"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 
 <script>
@@ -706,7 +706,6 @@ function extractTextFromContent(content) {
     cur.chunks.push(r); if (r.fs > cur.fs) cur.fs = r.fs;
   }
   /* 3) per line: order L->R, rebuild missing spaces from x-gaps, then bidi-reorder visual-order Arabic */
-  const hasArab = z => /[؀-ۿ]/.test(z), hasLat = z => /[A-Za-z0-9]/.test(z);
   const outLines = lines.map(ln => {
     ln.chunks.sort((a, b) => a.x - b.x);
     ln.chunks = placeHarakat(ln.chunks);   /* a haraka drawn inside a word's box goes into the word, after its letter (js/ar-text.js) */
@@ -722,14 +721,7 @@ function extractTextFromContent(content) {
     const visual = ln.chunks.length > 1 && ln.chunks[ln.chunks.length - 1].x > ln.chunks[0].x;
     if (arab > 0 && visual) {            /* legacy Arabic stored left->right; restore logical order */
       toks.reverse();
-      let i = 0;
-      while (i < toks.length) {
-        if (toks[i].s != null && hasLat(toks[i].s) && !hasArab(toks[i].s)) {
-          let j = i + 1; while (j < toks.length && (toks[j].sp || (toks[j].s != null && !hasArab(toks[j].s)))) j++;
-          let e = j; while (e > i + 1 && (toks[e - 1].sp || !toks[e - 1].s.trim())) e--;   /* the space after the run (a gap, or a piece that is only a space) stays between it and the Arabic word that follows */
-          const rev = toks.slice(i, e).reverse(); for (let k = 0; k < rev.length; k++) toks[i + k] = rev[k]; i = j;
-        } else i++;
-      }
+      flipLtrRuns(toks, t => t.sp ? ' ' : t.s);   /* Latin words and numbers read left to right again; marks at their ends stay with the Arabic (flipLtrRuns, js/ar-text.js, A-033) */
     }
     return toks.map(x => x.sp ? ' ' : x.s).join('').replace(/ +/g, ' ').trim();
   }).filter(s => s);

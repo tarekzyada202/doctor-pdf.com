@@ -74,15 +74,7 @@ function bidiCellText(frs) {
   }
   if (ar > 0 && cvis) {
     toks.reverse();
-    const hA = z => /[؀-ۿ]/.test(z), hL = z => /[A-Za-z0-9]/.test(z);
-    let p = 0;
-    while (p < toks.length) {
-      if (hL(toks[p]) && !hA(toks[p])) {
-        let q = p+1; while (q < toks.length && !hA(toks[q])) q++;
-        let e = q; while (e > p+1 && toks[e-1].trim() === '') e--;   /* trailing spaces stay between the Latin run and the Arabic */
-        const rev = toks.slice(p,e).reverse(); for (let z2=0; z2<rev.length; z2++) toks[p+z2]=rev[z2]; p = q;
-      } else p++;
-    }
+    flipLtrRuns(toks, x => x);   /* Latin words and numbers read left to right again; marks at their ends stay with the Arabic (flipLtrRuns, js/ar-text.js, A-033) */
   }
   return toks.join('').replace(/\s+/g, ' ').trim();
 }
@@ -241,20 +233,8 @@ function fixVisualArabic(line) {
   });
   /* reverse to logical base-RTL order (rightmost chunk reads first) */
   const r = src.sort((a,b)=>(typeof b.x==='number'?b.x:-Infinity)-(typeof a.x==='number'?a.x:-Infinity));
-  /* bidi: re-flip maximal runs of Latin/number chunks so they read left->right */
-  const hasArab = z => /[؀-ۿ]/.test(z);
-  const hasLatin = z => /[A-Za-z0-9]/.test(z);
-  let i = 0;
-  while (i < r.length) {
-    if (hasLatin(r[i].str) && !hasArab(r[i].str)) {
-      let j = i + 1;
-      while (j < r.length && !hasArab(r[j].str)) j++;
-      let e = j; while (e > i + 1 && r[e - 1].str.trim() === '') e--;   /* keep trailing space runs in place */
-      const seg = r.slice(i, e).reverse();
-      for (let k = 0; k < seg.length; k++) r[i + k] = seg[k];
-      i = j;
-    } else i++;
-  }
+  /* bidi: Latin words and numbers read left to right again; marks at their ends stay with the Arabic (flipLtrRuns, js/ar-text.js, A-033) */
+  flipLtrRuns(r, x => x.str);
   line.runs = r;
 }
 

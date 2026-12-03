@@ -448,7 +448,7 @@ html[lang="en"] .help-cta .ar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
 <script src="/js/pdf-unlock.js?v=20261009a"></script>
-<script src="/js/ar-text.js?v=20261202d"></script>
+<script src="/js/ar-text.js?v=20261202e"></script>
 <script src="/js/form-fill.js?v=20261002a"></script>
 <script>
 const LANGS={
@@ -900,14 +900,7 @@ function sampleTextColor(p,run){
 function arabicLineText(toks){
   if(toks.filter(t=>!t.sp).length<2)return toks;
   const r=toks.slice().reverse();
-  const hasAr=z=>/[؀-ۿ]/.test(z),hasLat=z=>/[A-Za-z0-9]/.test(z);
-  let i=0;
-  while(i<r.length){
-    if(r[i].s!=null&&hasLat(r[i].s)&&!hasAr(r[i].s)){let j=i+1;while(j<r.length&&(r[j].sp||(r[j].s!=null&&!hasAr(r[j].s))))j++;
-      let e=j;while(e>i+1&&r[e-1].sp)e--;   /* the space after the run stays between it and the Arabic word that follows */
-      const seg=r.slice(i,e).reverse();for(let k=0;k<seg.length;k++)r[i+k]=seg[k];i=j;}
-    else i++;
-  }
+  flipLtrRuns(r,t=>t.sp?' ':t.s);   /* Latin words and numbers read left to right again; marks at their ends stay with the Arabic (flipLtrRuns, js/ar-text.js, A-033) */
   return r;
 }
 async function extractTextRuns(p){

@@ -260,6 +260,34 @@ function spaceAfter(pieces, i, gapF, fsKey) {
   return i - 1;
 }
 
+/* ── Latin words and numbers inside a right-to-left line (A-033) ──────────────────────────────────────
+   extract-text, edit-pdf and js/pdf-layout.js (lines and table cells) turn a line drawn left to right into reading order,
+   then turn each run of Latin words and numbers back so it reads left to right. A run goes from a piece with a Latin
+   letter or a digit to the last such piece before the next Arabic one; marks and spaces between them go with it ("High
+   Street", "2026 / 04", "Phase - Faults"). A mark at either END of a run is not part of it: the Unicode bidi rules (the
+   rules Word drew the line by) give a mark between a Latin word or number and Arabic the direction of the Arabic line, so
+   it is drawn - and read - on the Arabic side. The runs used to take every mark up to the next Arabic word: "1- الشروط"
+   came out "-1الشروط" and «بشارع "High Street" الشهير» came out «بشارع ""High Street». A percent, currency or degree sign
+   right beside a number (no gap) is part of the number by the same rules, so it turns with it ("%10" stays "%10").
+   (Left as drawn: two numbers with a space between them, "000 150" for a typed "150 000" - the page looks the same
+   whether Word turned them round or the writer had already fixed them with a hidden direction mark.)
+   flipLtrRuns(list, textOf) - list in reading order; textOf(item) gives its text (a space for a gap). Changes list in place. */
+function flipLtrRuns(list, textOf) {
+  const txt = list.map(x => textOf(x) || '');
+  const kind = txt.map(s => /[؀-ۿ]/.test(s) ? 'R' : /[A-Za-z0-9]/.test(s) ? 'L' : 'N');
+  const num = k => k >= 0 && k < list.length && kind[k] === 'L' && /[0-9]/.test(txt[k]);
+  txt.forEach((s, k) => { if (kind[k] === 'N' && /^[#$%°¢£¤¥‰‱′″±₠-⃏]+$/.test(s) && (num(k - 1) || num(k + 1))) kind[k] = 'L'; });
+  let i = 0;
+  while (i < list.length) {
+    if (kind[i] !== 'L') { i++; continue; }
+    let last = i, j = i + 1;
+    for (; j < list.length && kind[j] !== 'R'; j++) if (kind[j] === 'L') last = j;
+    const seg = list.slice(i, last + 1).reverse();
+    for (let k = 0; k < seg.length; k++) list[i + k] = seg[k];
+    i = j;
+  }
+}
+
 /* ── Ligature glyphs whose text Word cut short (A-035) ──────────────────────────────────────────────
    Word gives every glyph of a font ONE text in the PDF. Builds before 2026 take it from the first word the glyph was drawn
    in and write the font's own glyph numbers: when that word had a haraka inside the pair ("qalilan": lam, fathatan, alef,
