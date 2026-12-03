@@ -137,6 +137,11 @@ function pageToLines(page, content, pageW, colors) {
     ln.chunks.sort((a, b) => a.x - b.x);
     /* a haraka piece standing inside a word's box goes into the word, after its letter (js/ar-text.js, A-028 c) */
     if (typeof placeHarakat === 'function') ln.chunks = placeHarakat(ln.chunks);
+    /* where a cell of a table row starts (x between the two cells): fixVisualArabic turns no Latin / number run across it (cellCuts, js/ar-text.js, A-040) */
+    if (typeof cellCuts === 'function') {
+      const cut = cellCuts(ln.chunks, 'fs'); let end = -Infinity; ln.cutXs = [];
+      ln.chunks.forEach((c, i) => { if (cut[i]) ln.cutXs.push((end + c.x) / 2); if (c.str.trim()) end = Math.max(end, c.x + c.w); });
+    }
     const runs = [];
     for (let i = 0; i < ln.chunks.length; i++) {
       const c = ln.chunks[i];
@@ -243,11 +248,12 @@ function fixVisualArabic(line) {
       src.push(Object.assign({}, run, { str: run.str.slice(-n), x: (run.x + nx.x) / 2, gapSp: 0 }));
     } else src.push(run);
   });
+  (line.cutXs || []).forEach(x => src.push({ str: '', x: x, cut: true }));   /* where a table cell starts (pageToLines, A-040) */
   /* reverse to logical base-RTL order (rightmost chunk reads first) */
   const r = src.sort((a,b)=>(typeof b.x==='number'?b.x:-Infinity)-(typeof a.x==='number'?a.x:-Infinity));
-  /* bidi: Latin words and numbers read left to right again; marks at their ends stay with the Arabic (flipLtrRuns, js/ar-text.js, A-033) */
-  flipLtrRuns(r, x => x.str);
-  line.runs = r;
+  /* bidi: Latin words and numbers read left to right again, never across a cell gap; marks at their ends stay with the Arabic (flipLtrRunsInCells, js/ar-text.js, A-033 / A-040) */
+  if (typeof flipLtrRunsInCells === 'function') flipLtrRunsInCells(r, x => x.str, x => !!x.cut); else flipLtrRuns(r, x => x.str);
+  line.runs = r.filter(x => !x.cut);
 }
 
 // ══════════════════════════════════════════

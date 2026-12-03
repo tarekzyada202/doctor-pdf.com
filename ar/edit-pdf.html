@@ -448,7 +448,7 @@ html[lang="en"] .help-cta .ar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
 <script src="/js/pdf-unlock.js?v=20261009a"></script>
-<script src="/js/ar-text.js?v=20261203b"></script>
+<script src="/js/ar-text.js?v=20261203c"></script>
 <script src="/js/form-fill.js?v=20261002a"></script>
 <script>
 const LANGS={
@@ -930,18 +930,22 @@ async function extractTextRuns(p){
     let its=ln.items;
     if(its.length>1&&BUL.test((its[0].str||'').trim()))its=its.slice(1); /* keep the original bullet untouched — edit only the text after it */
     its=placeHarakat(its);   /* a haraka drawn inside a word's box goes into the word; a haraka piece opens no gap (js/ar-text.js) */
+    /* each cell of a table row is a box of its own: a gap wider than twice the font size is a cell gap, not a space (cellCuts, js/ar-text.js, A-039) */
+    const cut=cellCuts(its,'sz'),cells=[[]];its.forEach((it,i)=>{if(cut[i])cells.push([]);cells[cells.length-1].push(it);});
+    cells.forEach(its=>{
     const toks=[],at=[];
     const sa=its.map((it,i)=>spaceAfter(its,i,gapF,'sz'));
     {const at2=sa.map(s=>s>=0);if(fixTypedSpaces(its,at2,'sz'))at2.forEach((v,i)=>{if(v&&sa[i]<0)sa[i]=i-1;else if(!v)sa[i]=-1;});}   /* a space typed in English mode, drawn on the far side of the Latin word (fixTypedSpaces, js/ar-text.js, A-034) */
     its.forEach((it,i)=>{const s=sa[i];if(s>=0)toks.splice(s===i-1?toks.length:at[s]+1,0,{sp:true});at[i]=toks.length;toks.push(it.sp?{sp:true}:{s:it.str.normalize('NFKC')});});
     const isAr=toks.some(t=>t.s&&/[؀-ۿ]/.test(t.s));
     const txt=(isAr?arabicLineText(toks):toks).map(t=>t.sp?' ':t.s).join('').replace(/\s+/g,' ').trim();if(!txt)return;
-    const ink=its.filter(i=>!i.sp);
+    const ink=its.filter(i=>!i.sp);if(!ink.length)return;
     const xs=ink.map(i=>i.x),xe=ink.map(i=>i.x+i.w);
     const szs=ink.map(i=>i.sz).sort((a,b)=>a-b);const sz=szs[Math.floor(szs.length/2)]||12;
     const x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xe);
     const ff=fontFlags(p,ink[0].font);
     runs.push({text:txt,x:x0,y:ln.y-sz*0.80,w:Math.max(x1-x0,sz),h:sz*1.05,size:Math.max(7,Math.round(sz)),fam:ff.fam,bold:ff.bold,italic:ff.italic,rtl:isAr});
+    });
   });
   try{if(bracketsMirrored(runs.map(r=>r.text),docKeyOf(tc)))runs.forEach(r=>{r.text=fixBrackets(r.text);});}catch(e){}   /* in a file that writes its brackets mirrored they are turned round (bracketsMirrored, fixBrackets: js/ar-text.js, A-038) */
   p.textRuns=runs;return runs;

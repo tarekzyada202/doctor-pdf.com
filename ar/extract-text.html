@@ -438,7 +438,7 @@ html[lang="ar"] .text-block{font-family:var(--font-ar);direction:rtl;text-align:
 <script>
 (function(){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token":"e55edcf19fc84aa49ad61fd80da69995"}');document.body.appendChild(s)})();
 </script>
-<script src="/js/ar-text.js?v=20261203b"></script>
+<script src="/js/ar-text.js?v=20261203c"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 
 <script>
@@ -684,7 +684,8 @@ function extractTextFromContent(content) {
   const preserveLayout = document.getElementById('toggleLayout').checked;
   /* 1) collect chunks: skip rotated watermarks, NFKC-normalize (folds Arabic presentation forms), strip control chars */
   const raw = [];
-  for (const it of content.items) {
+  for (let k = 0; k < content.items.length; k++) {
+    const it = content.items[k];
     if (it.str === undefined || it.str === '') continue;
     const t = it.transform;
     const sx = Math.hypot(t[0], t[1]) || 1;
@@ -694,9 +695,10 @@ function extractTextFromContent(content) {
     { let _c = ''; for (const ch of str) { const cc = ch.charCodeAt(0); if (cc === 9 || cc === 10 || cc === 13 || cc >= 32) _c += ch; } str = _c; }
     if (str === '') continue;
     const fs = Math.abs(t[3]) || Math.abs(t[0]) || it.height || 12;
-    raw.push({ str: str, x: t[4], y: t[5], w: it.width || 0, fs: fs });
+    raw.push({ str: str, x: t[4], y: t[5], w: it.width || 0, fs: fs, k: k });   /* k = the order the page draws its pieces in */
   }
   if (!raw.length) return '';
+  const pageRtl = pageReadsRtl(content);
   const gapF = (typeof wordGapFactor === 'function') ? wordGapFactor(content) : 0.18;   /* how wide a gap is a space on this page (js/ar-text.js) */
   /* 2) group chunks into lines by y proximity */
   raw.sort((a, b) => (b.y - a.y) || (a.x - b.x));
@@ -712,10 +714,12 @@ function extractTextFromContent(content) {
     let toks = []; const at = [];
     const sa = ln.chunks.map((c, i) => spaceAfter(ln.chunks, i, gapF, 'fs'));   /* a haraka piece opens no gap: measured from the last piece with a letter */
     { const at2 = sa.map(s => s >= 0); if (fixTypedSpaces(ln.chunks, at2, 'fs')) at2.forEach((v, i) => { if (v && sa[i] < 0) sa[i] = i - 1; else if (!v) sa[i] = -1; }); }   /* a space typed in English mode, drawn on the far side of the Latin word (js/ar-text.js, A-034) */
+    const cut = cellCuts(ln.chunks, 'fs');   /* the gap between two cells of a table row is not a space (cellCuts, js/ar-text.js, A-039 / A-040) */
     for (let i = 0; i < ln.chunks.length; i++) {
       const c = ln.chunks[i];
       const s = sa[i];
-      if (s >= 0) toks.splice(s === i - 1 ? toks.length : at[s] + 1, 0, { sp: true });
+      if (cut[i]) toks.push({ sp: true, cut: true });
+      else if (s >= 0) toks.splice(s === i - 1 ? toks.length : at[s] + 1, 0, { sp: true });
       at[i] = toks.length; toks.push({ s: c.str });
     }
     const text = ln.chunks.map(c => c.str).join('');
@@ -723,7 +727,20 @@ function extractTextFromContent(content) {
     const visual = ln.chunks.length > 1 && ln.chunks[ln.chunks.length - 1].x > ln.chunks[0].x;
     if (arab > 0 && visual) {            /* legacy Arabic stored left->right; restore logical order */
       toks.reverse();
-      flipLtrRuns(toks, t => t.sp ? ' ' : t.s);   /* Latin words and numbers read left to right again; marks at their ends stay with the Arabic (flipLtrRuns, js/ar-text.js, A-033) */
+      /* Latin words and numbers read left to right again, never across a cell gap; marks at their ends stay with the Arabic (flipLtrRunsInCells, js/ar-text.js, A-033 / A-040) */
+      flipLtrRunsInCells(toks, t => t.sp ? ' ' : t.s, t => !!t.cut);
+    } else if (pageRtl && cut.some(Boolean) && !/[A-Za-z]/.test(text) && /[0-9]/.test(text)) {
+      /* A row of numbers only, cut into cells, on a right-to-left page, whose rightmost cell is drawn before its leftmost:
+         its cells read right to left (A-040: «1870 2026-09-10 912/2011» on the Sharjah certificate). The drawing order
+         decides because Arabic files also hold left-to-right number tables (an investor memo: row labels on the left,
+         5.00% ... 6.38%), and those are drawn from the left. */
+      const firstK = []; let cell = 0;
+      ln.chunks.forEach((c, i) => { if (cut[i]) cell++; if (c.str.trim()) firstK[cell] = Math.min(firstK[cell] == null ? Infinity : firstK[cell], c.k); });
+      if (firstK[cell] < firstK[0]) {
+        const parts = [[]];
+        toks.forEach(t => { if (t.cut) parts.push([]); else parts[parts.length - 1].push(t); });
+        toks = [].concat(...parts.reverse().map((p, n) => n ? [{ sp: true }].concat(p) : p));
+      }
     }
     return toks.map(x => x.sp ? ' ' : x.s).join('').replace(/ +/g, ' ').trim();
   }).filter(s => s);

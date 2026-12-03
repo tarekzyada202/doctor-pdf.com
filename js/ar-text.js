@@ -414,6 +414,45 @@ function flipLtrRuns(list, textOf) {
   }
 }
 
+/* ── Table cells inside one line (A-039 / A-040) ──────────────────────────────────────────────────────
+   The pieces of one line can sit in different cells of a table row (or in two columns of a page). A gap wider than twice
+   the font size, 16 pt at least, is a cell gap, not a space between two words - the rule js/pdf-layout.js has long used
+   to cut a line into cells for its table finder. It is measured from the end of all the ink so far, so a space piece
+   drawn across the gap (the Sharjah Municipality certificate draws one 128 pt wide) does not join two cells. Measured on
+   48 test files (other-readers/cell-gaps.js): 2,005 Arabic lines and 155 lines without Arabic hold such a gap.
+   cellCuts(pieces, fsKey) - one line's pieces left to right ({ str, x, w }); cut[i] is true when a new cell starts at
+     pieces[i] (never at a space or harakat piece).
+   flipLtrRunsInCells(list, textOf, isCut) - flipLtrRuns for each cell of a line already in reading order; isCut(item)
+     marks the separators. A run of Latin words and numbers never reaches across a cell gap: in an Arabic table row the
+     amount and the yield of two cells read in column order ("الإيجار 205,788 6.81%"), not "الإيجار 6.81% 205,788".
+   pageReadsRtl(content) - the page holds more Arabic letters than Latin ones. */
+function cellCuts(pieces, fsKey) {
+  const cut = pieces.map(() => false);
+  let end = -Infinity;
+  pieces.forEach((p, i) => {
+    if (!p.str || !p.str.trim() || harakatOnly(p.str)) return;
+    if (end > -Infinity && p.x - end > Math.max((p[fsKey] || 12) * 2, 16)) cut[i] = true;
+    end = Math.max(end, p.x + (p.w || 0));
+  });
+  return cut;
+}
+function flipLtrRunsInCells(list, textOf, isCut) {
+  let s = 0;
+  for (let k = 0; k <= list.length; k++) {
+    if (k < list.length && !isCut(list[k])) continue;
+    if (k > s) { const seg = list.slice(s, k); flipLtrRuns(seg, textOf); for (let m = 0; m < seg.length; m++) list[s + m] = seg[m]; }
+    s = k + 1;
+  }
+}
+function pageReadsRtl(content) {
+  let ar = 0, lat = 0;
+  for (const it of (content && content.items) || []) {
+    const s = it.str || '';
+    for (let k = 0; k < s.length; k++) { const c = s.charCodeAt(k); if ((c >= 0x600 && c <= 0x6FF) || (c >= 0xFB50 && c <= 0xFEFC)) ar++; else if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) lat++; }
+  }
+  return ar > lat;
+}
+
 /* ── Ligature glyphs whose text Word cut short (A-035) ──────────────────────────────────────────────
    Word gives every glyph of a font ONE text in the PDF. Builds before 2026 take it from the first word the glyph was drawn
    in and write the font's own glyph numbers: when that word had a haraka inside the pair ("qalilan": lam, fathatan, alef,
