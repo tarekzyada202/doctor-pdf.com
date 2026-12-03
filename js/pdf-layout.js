@@ -253,7 +253,18 @@ function fixVisualArabic(line) {
   const r = src.sort((a,b)=>(typeof b.x==='number'?b.x:-Infinity)-(typeof a.x==='number'?a.x:-Infinity));
   /* bidi: Latin words and numbers read left to right again, never across a cell gap; marks at their ends stay with the Arabic (flipLtrRunsInCells, js/ar-text.js, A-033 / A-040) */
   if (typeof flipLtrRunsInCells === 'function') flipLtrRunsInCells(r, x => x.str, x => !!x.cut); else flipLtrRuns(r, x => x.str);
-  line.runs = r.filter(x => !x.cut);
+  /* two cells never touch. A piece that carries its own space at its end («AL ATEEN VILLA ») keeps it on its far side once
+     the line is turned round, and the cell after it no longer reaches across to be turned with it, so «296» and «AL» met:
+     «296AL ATEEN VILLA» (the user's account statement, 2026-12-03, right after A-040). A cell start with no space on
+     either side becomes one space, styled like the piece before it. */
+  r.forEach((x, k) => {
+    if (!x.cut) return;
+    let a = null, b = null;
+    for (let j = k - 1; j >= 0 && !a; j--) if (!r[j].cut && r[j].str) a = r[j];
+    for (let j = k + 1; j < r.length && !b; j++) if (!r[j].cut && r[j].str) b = r[j];
+    if (a && b && !/\s$/.test(a.str) && !/^\s/.test(b.str)) Object.assign(x, a, { str: ' ', x: x.x, cut: true });
+  });
+  line.runs = r.filter(x => !x.cut || x.str).map(x => { if (!x.cut) return x; const y = Object.assign({}, x); delete y.cut; return y; });
 }
 
 // ══════════════════════════════════════════
