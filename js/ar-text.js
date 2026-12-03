@@ -260,6 +260,54 @@ function spaceAfter(pieces, i, gapF, fsKey) {
   return i - 1;
 }
 
+/* ── A space typed in English mode, drawn on the far side of the Latin word (A-034) ─────────────────────────
+   In an Arabic Word file a space typed while the keyboard is in English becomes part of the Latin phrase, and Word draws
+   it on the phrase's other side: the page itself shows "أوPhase Faults ، ففى" and "تستطيع نقل الـData  أو" - the Latin
+   word glued to the Arabic word before it, the space (or the two) after it. Two signs that a space was moved, measured on
+   8,725 Latin words / numbers in 45 test files (most in Dr. Gilani's books):
+   (a) glued on the reading-before side and a gap of two word spaces after it (1.97 to 2.04 times the line's own space):
+       a space goes before the phrase too;
+   (b) glued before and one space after, then a mark that is written right after a word (، . : ؛ ) » ...): the space goes
+       before the phrase and the one before the mark goes (none before the phrase after an opening bracket or quote).
+   A Latin word glued to the word before with an ordinary space after ("و130 هاتف", "الــSwitch يقوم") is left alone:
+   nothing on the page says a space was meant there. So are an exponent or note mark (a smaller or raised piece), a
+   number glued to one Arabic letter (a unit: "م2"), and a phrase that starts with a mark of the word before (": BTU").
+   The phrase runs from its first to its last Latin piece, marks between included ("Ring Main Unit, RMU").
+   fixTypedSpaces(chunks, spaceAt, fsKey) - one line's pieces left to right ({ str, x, w }); spaceAt[i] (i >= 1) is true
+   when a space is written between chunks[i - 1] and chunks[i]. Changes spaceAt in place; returns how many runs it moved. */
+function fixTypedSpaces(chunks, spaceAt, fsKey) {
+  const AR = /[؀-ۿ]/, LAT = /[A-Za-z0-9]/, c = chunks, n = c.length;
+  if (n < 3) return 0;
+  const gaps = [];                                                  /* the line's own word space: gaps between Arabic pieces */
+  for (let i = 1; i < n; i++) if (AR.test(c[i].str) && AR.test(c[i - 1].str)) { const g = c[i].x - (c[i - 1].x + c[i - 1].w); if (g > (c[i][fsKey] || 12) * 0.08) gaps.push(g); }
+  if (gaps.length < 2) return 0;
+  gaps.sort((a, b) => a - b);
+  const sp = gaps[gaps.length >> 1], edge = s => /^\s|\s$/.test(s);
+  let moved = 0;
+  for (let i = 0; i < n; i++) {
+    if (AR.test(c[i].str) || !LAT.test(c[i].str)) continue;
+    /* the phrase runs to its last Latin piece before the next Arabic one, marks between included ("Ring Main Unit, RMU") */
+    let j = i;
+    for (let m = i + 1; m < n && !AR.test(c[m].str); m++) if (LAT.test(c[m].str)) j = m;
+    const R = c[j + 1], L = c[i - 1];                                /* R is read just before the phrase, L just after it */
+    /* a smaller or raised piece is an exponent or a note mark ("م2" is square metres), not a word */
+    const level = x => (!R[fsKey] || !x[fsKey] || x[fsKey] >= R[fsKey] * 0.85) && (R.y == null || x.y == null || Math.abs(x.y - R.y) < (R[fsKey] || 12) * 0.15);
+    /* what is read first in the phrase sits against R: a mark that belongs to the word before (": BTU") stays glued to it,
+       and a number glued to one Arabic letter is a unit ("925 م2") */
+    const first = c[j].str.trim()[0] || '', unit = R && /^[0-9.,%]+$/.test(c.slice(i, j + 1).map(x => x.str).join('')) && R.str.trim().length === 1;
+    if (L && R && AR.test(R.str) && !spaceAt[j + 1] && spaceAt[i] && !edge(R.str) && !edge(c[j].str) && !edge(L.str) && !edge(c[i].str)
+        && (R.x - (c[j].x + c[j].w)) < sp * 0.3 && c.slice(i, j + 1).every(level) && !/[،؛,.:;!?؟)\]»]/.test(first) && !unit) {
+      const gL = (c[i].x - (L.x + L.w)) / sp, open = /[(\[«“"]$/.test(R.str);   /* no space after an opening bracket or quote */
+      if (/^[،؛,.:;!?؟)\]»”"']/.test(L.str) && !/^(\.\.|…)/.test(L.str) && gL >= 0.6 && gL <= 2.4) {   /* a row of dots is a leader, not a full stop */
+        if (!open) spaceAt[j + 1] = true;
+        spaceAt[i] = false; moved++;
+      } else if (gL >= 1.7 && gL <= 2.4 && !open) { spaceAt[j + 1] = true; moved++; }
+    }
+    i = j;
+  }
+  return moved;
+}
+
 /* ── Latin words and numbers inside a right-to-left line (A-033) ──────────────────────────────────────
    extract-text, edit-pdf and js/pdf-layout.js (lines and table cells) turn a line drawn left to right into reading order,
    then turn each run of Latin words and numbers back so it reads left to right. A run goes from a piece with a Latin

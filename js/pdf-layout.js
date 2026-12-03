@@ -165,6 +165,15 @@ function pageToLines(page, content, pageW, colors) {
       }
       runs.push({ str: _str, bold: c.bold, ital: c.ital, fs: c.fs, fam: c.fam, color: c.color, x: c.x });
     }
+    /* a space typed in English mode, drawn on the far side of the Latin word (fixTypedSpaces, js/ar-text.js, A-034): the gap spaces sit at the end of the piece on the left (gapSp) */
+    if (typeof fixTypedSpaces === 'function' && ln.chunks.length > 2) {
+      const at = ln.chunks.map((c, i) => i > 0 && (runs[i - 1].gapSp || 0) > 0), was = at.slice();
+      if (fixTypedSpaces(ln.chunks, at, 'fs')) at.forEach((v, i) => {
+        if (v === was[i]) return;
+        const r = runs[i - 1];
+        if (v) { r.str += ' '; r.gapSp = (r.gapSp || 0) + 1; } else { r.str = r.str.slice(0, r.str.length - (r.gapSp || 0)); r.gapSp = 0; }
+      });
+    }
     ln.runs = runs;
     ln.x0 = ln.chunks[0].x;
     ln.x1 = Math.max.apply(null, ln.chunks.map(c => c.x + c.w));

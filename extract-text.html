@@ -435,7 +435,7 @@ html[lang="ar"] .text-block{font-family:var(--font-ar);direction:rtl;text-align:
 <script>
 (function(){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token":"e55edcf19fc84aa49ad61fd80da69995"}');document.body.appendChild(s)})();
 </script>
-<script src="/js/ar-text.js?v=20261202e"></script>
+<script src="/js/ar-text.js?v=20261203a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 
 <script>
@@ -707,9 +707,11 @@ function extractTextFromContent(content) {
     ln.chunks.sort((a, b) => a.x - b.x);
     ln.chunks = placeHarakat(ln.chunks);   /* a haraka drawn inside a word's box goes into the word, after its letter (js/ar-text.js) */
     let toks = []; const at = [];
+    const sa = ln.chunks.map((c, i) => spaceAfter(ln.chunks, i, gapF, 'fs'));   /* a haraka piece opens no gap: measured from the last piece with a letter */
+    { const at2 = sa.map(s => s >= 0); if (fixTypedSpaces(ln.chunks, at2, 'fs')) at2.forEach((v, i) => { if (v && sa[i] < 0) sa[i] = i - 1; else if (!v) sa[i] = -1; }); }   /* a space typed in English mode, drawn on the far side of the Latin word (js/ar-text.js, A-034) */
     for (let i = 0; i < ln.chunks.length; i++) {
       const c = ln.chunks[i];
-      const s = spaceAfter(ln.chunks, i, gapF, 'fs');   /* a haraka piece opens no gap: measured from the last piece with a letter */
+      const s = sa[i];
       if (s >= 0) toks.splice(s === i - 1 ? toks.length : at[s] + 1, 0, { sp: true });
       at[i] = toks.length; toks.push({ s: c.str });
     }

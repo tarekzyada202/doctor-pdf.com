@@ -446,7 +446,7 @@ html[lang="en"] .help-cta .ar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
 <script src="/js/pdf-unlock.js?v=20261009a"></script>
-<script src="/js/ar-text.js?v=20261202e"></script>
+<script src="/js/ar-text.js?v=20261203a"></script>
 <script src="/js/form-fill.js?v=20261002a"></script>
 <script>
 const LANGS={
@@ -929,7 +929,9 @@ async function extractTextRuns(p){
     if(its.length>1&&BUL.test((its[0].str||'').trim()))its=its.slice(1); /* keep the original bullet untouched — edit only the text after it */
     its=placeHarakat(its);   /* a haraka drawn inside a word's box goes into the word; a haraka piece opens no gap (js/ar-text.js) */
     const toks=[],at=[];
-    its.forEach((it,i)=>{const s=spaceAfter(its,i,gapF,'sz');if(s>=0)toks.splice(s===i-1?toks.length:at[s]+1,0,{sp:true});at[i]=toks.length;toks.push(it.sp?{sp:true}:{s:it.str.normalize('NFKC')});});
+    const sa=its.map((it,i)=>spaceAfter(its,i,gapF,'sz'));
+    {const at2=sa.map(s=>s>=0);if(fixTypedSpaces(its,at2,'sz'))at2.forEach((v,i)=>{if(v&&sa[i]<0)sa[i]=i-1;else if(!v)sa[i]=-1;});}   /* a space typed in English mode, drawn on the far side of the Latin word (fixTypedSpaces, js/ar-text.js, A-034) */
+    its.forEach((it,i)=>{const s=sa[i];if(s>=0)toks.splice(s===i-1?toks.length:at[s]+1,0,{sp:true});at[i]=toks.length;toks.push(it.sp?{sp:true}:{s:it.str.normalize('NFKC')});});
     const isAr=toks.some(t=>t.s&&/[؀-ۿ]/.test(t.s));
     const txt=(isAr?arabicLineText(toks):toks).map(t=>t.sp?' ':t.s).join('').replace(/\s+/g,' ').trim();if(!txt)return;
     const ink=its.filter(i=>!i.sp);
