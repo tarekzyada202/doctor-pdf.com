@@ -388,7 +388,7 @@ html[lang="en"] .help-cta .ar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 
 <script src="/js/ar-text.js?v=20261203c"></script>
-<script src="/js/pdf-layout.js?v=20261203d"></script>
+<script src="/js/pdf-layout.js?v=20261204g"></script>
 <script>
 // ══════════════════════════════════════════
 // TRANSLATIONS
@@ -469,6 +469,7 @@ let currentLang = 'ar';
 let pagesLines = [];   // [pageIdx] -> [{runs:[{str,bold,ital,fs}], y, fs}]
 let pagesHLines = [];  // [pageIdx] -> [{y,x0,x1}] full-width separator lines
 let pagesImages = [];  // [pageIdx] -> [{bytes,dataUrl,top,dispW,dispH}] extracted images
+let pagesExact = [];   // [pageIdx] -> a page laid out as on paper (A-041): { pageW, pageH, bg:{bytes,url}, frames } or null
 let paras = [];        // built paragraphs (kept for stats)
 let blocks = [];       // ordered list of { type:'para'|'table', ... }
 let scannedPages = 0;
@@ -565,6 +566,7 @@ async function loadPDF(file) {
   if(typeof pdfjsLib === 'undefined') { showToast('pdf.js not loaded','error'); return; }
 
   pagesLines = []; pagesHLines = []; pagesImages = []; paras = []; scannedPages = 0;
+  pagesExact.forEach(e => { if (e && e.bg) URL.revokeObjectURL(e.bg.url); }); pagesExact = [];
   baseName = (file.name || 'document').replace(/\.pdf$/i,'');
 
   document.getElementById('dropzone').classList.add('hidden');
@@ -600,9 +602,17 @@ async function loadPDF(file) {
       try { foldPersianForms(content); } catch(e) {}
       const lines = pageToLines(page, content, vp.width, colors);
       if (!lines.length) scannedPages++;
-      pagesLines.push(lines);
-      pagesHLines.push(hlines);
-      pagesImages.push(images);
+      /* a picture with text on top: the page laid out as on paper, or the picture behind the flowing text (pageBackdrop, js/pdf-layout.js, A-041) */
+      let exact = null;
+      try {
+        const bd = pageBackdrop(images, lines, vp.width, vp.height, numPages, _olRef ? textHiddenShare(_olRef) : 0);
+        if (bd.exact) exact = { pageW: vp.width, pageH: vp.height, bg: await renderBackdrop(page, vp), frames: exactFrames(lines, pageReadsRtl(content), _olRef && typeof pageGlyphs === "function" ? coverGlyphs(_olRef, pageGlyphs(_olRef), page) : null) };
+        else images.forEach((im, k) => { if (bd.behind.has(k)) { im.behind = true; im.pageH = vp.height; } });
+      } catch(e) { exact = null; }
+      pagesExact.push(exact);
+      pagesLines.push(exact ? [] : lines);
+      pagesHLines.push(exact ? [] : hlines);
+      pagesImages.push(exact ? [] : images);
       await new Promise(r => setTimeout(r, 0));
     }
 
@@ -643,8 +653,44 @@ async function loadPDF(file) {
   }
 }
 
+/* the pages laid out as on paper take the place of their page's blocks (A-041) */
+function withExactPages(bl) {
+  if (!pagesExact.some(Boolean)) return bl;
+  const out = [];
+  for (let pi = 0; pi < pagesLines.length; pi++) {
+    if (pagesExact[pi]) out.push(Object.assign({ type: 'exact', page: pi }, pagesExact[pi]));
+    else bl.forEach(b => { if (b.page === pi) out.push(b); });
+  }
+  return out;
+}
+/* the preview of a page laid out as on paper: the picture of the page, each frame of text at its place (A-041) */
+function exactPreview(b, styles) {
+  const box = document.createElement('div');
+  box.className = 'dp-exact';
+  box.style.cssText = 'position:relative;width:100%;max-width:' + Math.round(b.pageW * 96 / 72) + 'px;margin:10px auto;aspect-ratio:' + b.pageW + ' / ' + b.pageH +
+    ';background:#fff url("' + b.bg.url + '") 0 0 / 100% 100% no-repeat;container-type:inline-size;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.25);color:#000';
+  b.frames.forEach(f => {
+    const d = document.createElement('div');
+    d.dir = f.rtl ? 'rtl' : 'ltr';
+    const top = (b.pageH - f.y - f.fs * 0.9) / b.pageH * 100;
+    d.style.cssText = 'position:absolute;white-space:pre;line-height:1.15;top:' + top.toFixed(3) + '%;font-size:' + (f.fs / b.pageW * 100).toFixed(3) + 'cqw;' +
+      (f.rtl ? 'right:' + ((b.pageW - f.x1) / b.pageW * 100).toFixed(3) + '%' : 'left:' + (f.x0 / b.pageW * 100).toFixed(3) + '%');
+    f.runs.forEach(r => {
+      const sp = document.createElement('span');
+      if (styles && r.bold) sp.style.fontWeight = '700';
+      if (styles && r.ital) sp.style.fontStyle = 'italic';
+      if (r.fam) sp.style.fontFamily = '"' + r.fam + '"';
+      if (r.color && !nearBlack(r.color)) sp.style.color = '#' + r.color;
+      sp.textContent = r.str;
+      d.appendChild(sp);
+    });
+    box.appendChild(d);
+  });
+  return box;
+}
+
 function rebuild() {
-  blocks = buildBlocks();
+  blocks = withExactPages(buildBlocks());
   paras = blocks.filter(b => b.type === 'para');
   renderPreview();
   updateStats();
@@ -691,6 +737,8 @@ function renderPreview() {
       return;
     }
 
+    if (b.type === 'exact') { wrap.appendChild(exactPreview(b, styles)); return; }
+    if (b.type === 'image' && b.behind) return;   /* behind the text in the .docx (A-041) */
     if (b.type === 'image') {
       const items = b.items || [{ dataUrl:b.dataUrl, dispW:b.dispW }];
       const rowEl = document.createElement('div');
@@ -727,6 +775,7 @@ function updateStats() {
   const tableCount = blocks.filter(b => b.type === 'table').length;
   let words = paras.reduce((n,p) => n + (p.text.trim() ? p.text.trim().split(/\s+/).length : 0), 0);
   blocks.filter(b=>b.type==='table').forEach(t => t.rows.forEach(r => r.forEach(c => { if(c.trim()) words += c.trim().split(/\s+/).length; })));
+  blocks.filter(b=>b.type==='exact').forEach(e => e.frames.forEach(f => { if (f.text.trim()) words += f.text.trim().split(/\s+/).length; }));
   const heads = paras.filter(p=>p.head).length;
   document.getElementById('statPages').textContent = pagesLines.length;
   document.getElementById('statWords').textContent = words.toLocaleString();
@@ -765,7 +814,8 @@ async function downloadDocx() {
   lbl.textContent = tr('T_building');
   try {
     const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType,
-            Table, TableRow, TableCell, WidthType, BorderStyle, ImageRun } = lib;
+            Table, TableRow, TableCell, WidthType, BorderStyle, ImageRun,
+            FrameAnchorType, HeightRule, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType, LineRuleType } = lib;
     const styles = document.getElementById('toggleStyles').checked;
     const breaks = document.getElementById('toggleBreaks').checked;
     const alignMap = { center: AlignmentType.CENTER, right: AlignmentType.RIGHT, left: AlignmentType.LEFT };
@@ -823,8 +873,48 @@ async function downloadDocx() {
         borders: b.infoGrid ? { top:noBd, bottom:noBd, left:noBd, right:noBd, insideHorizontal:noBd, insideVertical:noBd } : undefined });
     }
 
-    const children = [];
+    /* a page laid out as on paper (A-041): a section of its own with the PDF's page size and no margins; the picture of
+       the page without its text behind everything, and every cell of text in a frame at its place on the page */
+    const EMU = 12700, PX = 96 / 72;
+    function exactSection(e) {
+      const kids = [ new Paragraph({ spacing: { before: 0, after: 0 }, children: [ new ImageRun({ data: e.bg.bytes,
+        transformation: { width: Math.round(e.pageW * PX), height: Math.round(e.pageH * PX) },
+        floating: { horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: 0 }, verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: 0 },
+                    behindDocument: true, allowOverlap: true, lockAnchor: true, wrap: { type: TextWrappingType.NONE } } }) ] }) ];
+      e.frames.forEach(f => {
+        const w0 = f.x1 - f.x0, slack = Math.max(f.fs * 2, w0 * 0.25);
+        const w = f.rtl ? Math.min(f.x1, w0 + slack) : Math.min(e.pageW - f.x0, w0 + slack);
+        const x = f.rtl ? f.x1 - w : f.x0;
+        const top = e.pageH - f.y - f.fs * 0.9;
+        kids.push(new Paragraph({
+          frame: { type: 'absolute', position: { x: Math.max(0, Math.round(x * 20)), y: Math.max(0, Math.round(top * 20)) }, width: Math.max(40, Math.round(w * 20)),
+                   height: Math.round(f.fs * 1.2 * 20), rule: HeightRule.ATLEAST, anchor: { horizontal: FrameAnchorType.PAGE, vertical: FrameAnchorType.PAGE } },
+          bidirectional: f.rtl ? true : undefined,
+          alignment: f.rtl ? undefined : AlignmentType.LEFT,
+          spacing: { before: 0, after: 0 },
+          children: f.runs.map(r => new TextRun({ text: r.str, bold: styles && r.bold ? true : undefined, italics: styles && r.ital ? true : undefined,
+            rightToLeft: f.rtl ? true : undefined, font: r.fam || undefined, color: (r.color && !nearBlack(r.color)) ? r.color : undefined,
+            size: Math.max(10, Math.min(144, Math.round((r.fs || f.fs) * 2))) }))
+        }));
+      });
+      return { properties: { page: { size: { width: Math.round(e.pageW * 20), height: Math.round(e.pageH * 20) },
+        margin: { top: 0, right: 0, bottom: 0, left: 0, header: 0, footer: 0 } } }, children: kids };
+    }
+    /* a picture the flowing text is drawn on (a background, a watermark): behind the text at its place on the page (A-041) */
+    function behindPara(b) {
+      return new Paragraph({ spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT }, children: b.items.map(it => new ImageRun({ data: it.bytes,
+        transformation: { width: Math.max(1, Math.round(it.w * PX)), height: Math.max(1, Math.round(it.h * PX)) },
+        floating: { horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: Math.max(0, Math.round(it.x * EMU)) },
+                    verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: Math.max(0, Math.round(((it.pageH || 842) - it.top) * EMU)) },
+                    behindDocument: true, allowOverlap: true, wrap: { type: TextWrappingType.NONE } } })) });
+    }
+
+    const sections = [];
+    let children = null;
     blocks.forEach(b => {
+      if (b.type === 'exact') { sections.push(exactSection(b)); children = null; return; }
+      if (!children) { children = []; sections.push({ properties: {}, children: children }); }
+      if (b.type === 'image' && b.behind) { children.push(behindPara(b)); return; }
       if (b.type === 'table') {
         children.push(tableBlock(b));
         children.push(new Paragraph({ children: [], spacing: { after: 120 } }));
@@ -844,7 +934,8 @@ async function downloadDocx() {
       }
     });
 
-        const doc = new Document({ sections: [{ properties: {}, children: children }] });
+    if (!sections.length) sections.push({ properties: {}, children: [] });
+    const doc = new Document({ sections: sections });
     const blob = await Packer.toBlob(doc);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

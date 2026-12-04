@@ -6,13 +6,17 @@
 function hx2(n){ n=Math.max(0,Math.min(255,Math.round(n))); return ('0'+n.toString(16)).slice(-2); }
 function rgbHex(r,g,b){ return hx2(r)+hx2(g)+hx2(b); }
 function nearBlack(hex){ if(!hex) return true; const r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),b=parseInt(hex.slice(4,6),16); return r<45&&g<45&&b<45; }
-/* walk the page operator list; record the active fill colour at each text-show op */
+/* the fill colour of each text-showing operation, in order. The colour is part of the graphics state: a restore (or the
+   end of a form) brings back the colour of its save - an annual report set red for a bar inside a save and its white
+   text after the restore came out red (A-041). */
 function extractTextColors(ol){
-  const OPS = pdfjsLib.OPS; let cur='000000'; const cols=[];
+  const OPS = pdfjsLib.OPS; let cur='000000'; const cols=[], stack=[];
   const nb = v => v<=1 ? v*255 : v;
   for(let i=0;i<ol.fnArray.length;i++){
     const fn=ol.fnArray[i], a=ol.argsArray[i];
-    if(fn===OPS.setFillRGBColor){ cur=rgbHex(nb(a[0]),nb(a[1]),nb(a[2])); }
+    if(fn===OPS.save || fn===OPS.paintFormXObjectBegin){ stack.push(cur); }
+    else if(fn===OPS.restore || fn===OPS.paintFormXObjectEnd){ if(stack.length) cur=stack.pop(); }
+    else if(fn===OPS.setFillRGBColor){ cur=ArrayBuffer.isView(a)?rgbHex(a[0],a[1],a[2]):rgbHex(nb(a[0]),nb(a[1]),nb(a[2])); }
     else if(fn===OPS.setFillGray){ const v=nb(a[0]); cur=rgbHex(v,v,v); }
     else if(fn===OPS.setFillCMYKColor){ const c=a[0]>1?a[0]/255:a[0],m=a[1]>1?a[1]/255:a[1],y=a[2]>1?a[2]/255:a[2],k=a[3]>1?a[3]/255:a[3]; cur=rgbHex(255*(1-c)*(1-k),255*(1-m)*(1-k),255*(1-y)*(1-k)); }
     else if(fn===OPS.setFillColorN || fn===OPS.setFillColor){ if(a&&a.length>=3&&typeof a[0]==='number'&&typeof a[1]==='number'&&typeof a[2]==='number') cur=rgbHex(nb(a[0]),nb(a[1]),nb(a[2])); }
@@ -37,10 +41,16 @@ function cleanFontName(raw) {
     georgia:'Georgia', courier:'Courier New', couriernew:'Courier New',
     segoeui:'Segoe UI', cairo:'Cairo', tajawal:'Tajawal', amiri:'Amiri',
     simplifiedarabic:'Simplified Arabic', traditionalarabic:'Traditional Arabic',
-    dubai:'Dubai', notonaskharabic:'Noto Naskh Arabic'
+    dubai:'Dubai', notonaskharabic:'Noto Naskh Arabic',
+    sakkalmajalla:'Sakkal Majalla', arabictypesetting:'Arabic Typesetting', urdutypesetting:'Urdu Typesetting',
+    akhbar:'Akhbar MT', andalus:'Andalus', aldhabi:'Aldhabi', microsoftsansserif:'Microsoft Sans Serif'
   };
   const key = n.toLowerCase().replace(/\s+/g, '');
-  return map[key] || n;
+  if (map[key]) return map[key];
+  /* a PostScript name is the font's name without its spaces ("SakkalMajalla", "BookAntiqua"): Word finds a font only by
+     its real name, and gave the user's SEWA form a wider stand-in font, so every label wrapped in its frame (A-041) */
+  if (/^[A-Z][a-z]+(?:[A-Z][a-z]+)+$/.test(n)) return n.replace(/([a-z])([A-Z])/g, '$1 $2');
+  return n;
 }
 
 function extractHLines(ol, pageW){
@@ -206,7 +216,7 @@ function pageToLines(page, content, pageW, colors) {
   out.forEach(l => fixVisualArabic(l));
   /* in a file that writes its brackets mirrored they are turned round (bracketsMirrored, fixBrackets: js/ar-text.js, A-038) */
   const turnBrackets = typeof bracketsMirrored === 'function' && bracketsMirrored(out.map(l => l.runs.map(r => r.str).join('')), docKeyOf(content));
-  out.forEach(l => { if (turnBrackets) fixRunBrackets(l.runs, 'str'); mergeRuns(l); });
+  out.forEach(l => { if (turnBrackets) { fixRunBrackets(l.runs, 'str'); l.brTurn = true; } mergeRuns(l); });
   return out;
 }
 
@@ -361,11 +371,236 @@ async function extractImages(ol, page, vp){
         const dataUrl = await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(blob); });
         let dispW = Math.round(pw*96/72); if (dispW>contentW) dispW = contentW;
         const dispH = Math.max(1, Math.round(dispW*ph/pw));
-        out.push({ bytes, dataUrl, top, bottom: ctm[5], x: ctm[4], dispW, dispH });
+        out.push({ bytes, dataUrl, top, bottom: ctm[5], x: ctm[4], w: pw, h: ph, dispW, dispH });
       }catch(e){}
     }
   }
   return out;
+}
+
+/* ── Pages that are a picture with text on top (A-041, 2026-12-04) ──────────────────────────────────────────────────
+   The Sharjah Municipality certificate is ONE picture of the empty form (lines, labels, logo) with the values written on
+   it as text; the user's account statement has a watermark under its table. PDF→Word used to put every picture between
+   two paragraphs, so the form came out as a small empty picture with its values listed under it, and the watermark split
+   the table. Measured on the 46 test files (other-readers/bg-images.js): 102 pages in 9 files have a picture over 80% of
+   the page with visible text on it - not only forms: book covers, a novel whose every page is a decorated picture, an
+   annual report with white text on dark photos, and also documents with a light template behind 1,200-3,200 characters
+   of paragraphs; 41 pages in 14 files have a smaller picture with text on it (watermarks, letterhead bands, figures with
+   their labels drawn as text).
+   pageBackdrop decides, page by page:
+     exact  - the page is laid out as on paper (exactFrames + renderBackdrop): a picture over 80% of the page with light
+              text on it (fewer than 1,000 letters: forms, certificates, covers, designed pages), or a file of at most 3
+              pages (a letter, a statement, a form) whose text is drawn on a picture;
+     behind - the pictures that go behind the flowing text at their place on the page: one over 80% of the page with text
+              on it, or one that a line of text runs across the edge of (a watermark or a background - a figure with its
+              labels inside it stays a figure between the paragraphs).
+   A page whose text is mostly invisible (a scan with an OCR layer, text render mode 3 / 7) is left as it was. */
+function textHiddenShare(ol) {
+  const O = pdfjsLib.OPS, st = [];
+  let mode = 0, all = 0, hid = 0;
+  for (let k = 0; k < ol.fnArray.length; k++) {
+    const f = ol.fnArray[k];
+    if (f === O.save) st.push(mode);
+    else if (f === O.restore) mode = st.length ? st.pop() : 0;
+    else if (f === O.setTextRenderingMode) mode = ol.argsArray[k][0];
+    else if (f === O.showText || f === O.showSpacedText) { all++; if (mode === 3 || mode === 7) hid++; }
+  }
+  return all ? hid / all : 0;
+}
+function pageBackdrop(images, lines, pageW, pageH, nPages, hiddenShare) {
+  const chars = lines.reduce((n, l) => n + lineText(l).replace(/\s/g, '').length, 0);
+  const res = { exact: false, chars: chars, behind: new Set() };
+  if (!lines.length || hiddenShare > 0.5 || !(pageW > 0 && pageH > 0)) return res;
+  images.forEach((im, i) => {
+    const x0 = im.x, x1 = im.x + (im.w || 0), share = (im.w || 0) * (im.top - im.bottom) / (pageW * pageH);
+    const on = lines.filter(l => l.y >= im.bottom - 1 && l.y <= im.top + 1 && l.x1 > x0 && l.x0 < x1);
+    if (!on.length) return;
+    if (share >= 0.8 && chars < 1000) res.exact = true;
+    if (share >= 0.8 || (share >= 0.05 && on.some(l => l.x0 < x0 - 2 || l.x1 > x1 + 2))) res.behind.add(i);
+  });
+  if (nPages <= 3 && res.behind.size) res.exact = true;
+  return res;
+}
+/* the text of a page laid out as on paper: one frame per group of text of every line, top to bottom (right to left on a
+   right-to-left page). A line is cut wherever its ink leaves a gap wider than one em (and 6 pt), measured from the end
+   of all the ink so far: a word space is about a quarter of an em, so only the room the page left on purpose is cut.
+   A cell gap (2 em, cellCuts) is not enough here: the certificate writes "912" and "2011" 1.4 em apart with a slash
+   DRAWN between them (part of the picture behind); one frame "2011 912" put 912 on top of the slash. A line of one
+   group keeps its runs (bold, colour and every Arabic fix); a group of a longer line takes its text from its pieces
+   (bidiCellText, as table cells do). */
+function frameCuts(fr) {
+  const cut = fr.map(() => false);
+  let end = -Infinity;
+  fr.forEach((f, i) => {
+    if (!f.str.trim() || (typeof harakatOnly === 'function' && harakatOnly(f.str))) return;
+    if (end > -Infinity && f.x - end > Math.max(f.fs || 12, 6)) cut[i] = true;
+    end = Math.max(end, f.x1);
+  });
+  return cut;
+}
+/* a line's pieces with the ends of their ink, from the glyphs the page draws (pageGlyphs, js/ar-text.js). pdf.js counts
+   the spaces of a piece in its width, and some files draw two cells as ONE piece with a wide space between: the user's
+   account statement draws "AED 3,000.00 BENDING" (two columns) as one piece and "2914" with two spaces 8 pt wide each,
+   whose end touched the Arabic cell next to it. A piece without Arabic letters is cut into its words, each at its own
+   ink, when its glyphs show as many words as its text (each word but the last keeps its space: a Sakkal Majalla space
+   is 0.15 em, narrower than the page's word gap, and "(Internal decoration work)" came out glued); any other piece
+   keeps its text and is trimmed to its ink. */
+/* the colour most of these glyphs are filled with (coverGlyphs gives g.col), or undefined */
+function mostCol(gs) {
+  const n = {};
+  let best, top = 0;
+  gs.forEach(g => { if (g.col) { n[g.col] = (n[g.col] || 0) + 1; if (n[g.col] > top) { top = n[g.col]; best = g.col; } } });
+  return best;
+}
+function inkFrags(ln, gl) {
+  const out = [];
+  (ln.frags || []).forEach(f => {
+    if (!gl || !f.str || !f.str.trim()) { out.push(f); return; }
+    const fs = f.fs || 12, tol = Math.max(0.5, fs * 0.05);
+    const gs = gl.filter(g => g.flat && Math.abs(g.y - ln.y) <= fs * 0.3 && g.x >= f.x - tol && g.x <= f.x1 + tol);
+    const ink = gs.filter(g => !g.ws && g.u.trim() && g.w > 0);
+    if (!ink.length) { out.push(f); return; }
+    const words = f.str.trim().split(/\s+/);
+    if (words.length > 1 && !/[؀-ۿ]/.test(f.str)) {
+      const groups = [];
+      let cur = null;
+      gs.forEach(g => {
+        if (g.ws || !g.u.trim()) { cur = null; return; }
+        if (!cur) groups.push(cur = { x0: g.x, x1: g.x + g.w, cov: !!g.cov, gs: [g] });
+        else { cur.x0 = Math.min(cur.x0, g.x); cur.x1 = Math.max(cur.x1, g.x + g.w); cur.cov = cur.cov && !!g.cov; cur.gs.push(g); }
+      });
+      if (groups.length === words.length) {
+        words.forEach((w, k) => { const s = k < words.length - 1 ? w + ' ' : w;
+          out.push(Object.assign({}, f, { str: s, str0: s, x: groups[k].x0, x1: Math.max(groups[k].x1, groups[k].x0), cov: groups[k].cov, col: mostCol(groups[k].gs) })); });
+        return;
+      }
+    }
+    const x0 = Math.min.apply(null, ink.map(g => g.x)), x1 = Math.max.apply(null, ink.map(g => g.x + g.w));
+    out.push(Object.assign({}, f, { x: x0, x1: Math.max(x1, x0), cov: ink.every(g => g.cov), col: mostCol(ink) }));
+  });
+  return out;
+}
+function exactFrames(lines, rtlPage, gl) {
+  const frames = [];
+  /* text a picture drawn after it covers is not on the paper (coverGlyphs): it gets no frame - unless it is most of a
+     page full of text (a scan drawn over its own text layer), which keeps every frame as before */
+  const ink = gl ? gl.filter(g => !g.ws && g.u.trim() && g.w > 0) : [], nCov = ink.filter(g => g.cov).length;
+  const dropCov = nCov > 0 && !(nCov >= 200 && nCov > ink.length / 2);
+  lines.slice().sort((a, b) => b.y - a.y).forEach(ln => {
+    const all = inkFrags(ln, gl).filter(f => f.str);
+    const fr = dropCov ? all.filter(f => !f.cov) : all;
+    if (!fr.some(f => f.str.trim())) return;
+    const cut = frameCuts(fr);
+    const groups = [[]];
+    fr.forEach((f, i) => { if (cut[i]) groups.push([]); groups[groups.length - 1].push(f); });
+    const cells = groups.filter(g => g.some(f => f.str.trim()));
+    const st = ln.runs.find(r => r.str.trim()) || ln.runs[0] || {};
+    const one = cells.length === 1 && fr.length === all.length;   /* a line with a covered piece takes its text from what is left */
+    const row = cells.map(G => {
+      const g = G.filter(f => f.str.trim());
+      let runs;
+      if (one) {
+        runs = ln.runs.map(r => ({ str: r.str, bold: r.bold, ital: r.ital, fam: r.fam, color: r.color, fs: r.fs }));
+        while (runs.length && !runs[0].str.trim()) runs.shift();
+        while (runs.length && !runs[runs.length - 1].str.trim()) runs.pop();
+        if (runs.length) { runs[0].str = runs[0].str.replace(/^\s+/, ''); runs[runs.length - 1].str = runs[runs.length - 1].str.replace(/\s+$/, ''); }
+      } else {
+        /* the line's runs had their brackets turned (a file that writes them mirrored, A-038): so does each group of it */
+        const t = bidiCellText(G);
+        runs = [{ str: ln.brTurn && typeof fixBrackets === 'function' ? fixBrackets(t) : t, bold: st.bold, ital: st.ital, fam: st.fam, color: st.color, fs: st.fs || ln.fs }];
+      }
+      /* the colour the page fills this text with, when the runs have one colour (extractTextColors matches colours by
+         counting pieces, which fails on most designed pages): white letters on a photo stay white */
+      const cn = {};
+      g.forEach(f => { if (f.col) cn[f.col] = (cn[f.col] || 0) + f.str.trim().length; });
+      const fcol = Object.keys(cn).sort((a, b) => cn[b] - cn[a])[0];
+      if (fcol && new Set(runs.map(r => r.color || '000000')).size === 1) runs.forEach(r => { r.color = fcol; });
+      const text = runs.map(r => r.str).join('');
+      return { runs: runs, text: text, x0: Math.min.apply(null, g.map(f => f.x)), x1: Math.max.apply(null, g.map(f => f.x1)),
+               y: ln.y, fs: ln.fs || st.fs || 11, rtl: /[؀-ۿ]/.test(text) };
+    }).filter(c => c.text.trim());
+    row.sort((a, b) => rtlPage ? b.x1 - a.x1 : a.x0 - b.x0);
+    row.forEach(c => frames.push(c));
+  });
+  return frames;
+}
+/* the glyphs a picture drawn AFTER them covers (A-041): they are not on the paper. An annual report (0004536) draws its
+   running header first and then a photo over the whole page; laid out as on paper, the header stood black on the photo.
+   coverGlyphs(ol, gl, page) marks g.cov on each glyph of gl (pageGlyphs(ol), in drawing order) whose middle lies on a
+   later picture where it is opaque (alpha 0.75 or more: a stamp or logo with a see-through background hides nothing).
+   A picture whose pixels cannot be read covers nothing. It also gives each glyph its fill colour (g.col, "rrggbb"):
+   the colour of a piece is otherwise matched by counting pieces (extractTextColors), which fails on most designed
+   pages - the report's white title on its cover photo came out black. Returns gl. */
+function coverGlyphs(ol, gl, page) {
+  if (!ol || !gl || !gl.length || !page) return gl;
+  const O = pdfjsLib.OPS;
+  const mul = (a, b) => [a[0]*b[0] + a[2]*b[1], a[1]*b[0] + a[3]*b[1], a[0]*b[2] + a[2]*b[3], a[1]*b[2] + a[3]*b[3], a[0]*b[4] + a[2]*b[5] + a[4], a[1]*b[4] + a[3]*b[5] + a[5]];
+  const nb = v => v <= 1 ? v * 255 : v, c01 = v => v > 1 ? v / 255 : v;
+  let ctm = [1, 0, 0, 1, 0, 0], gi = 0, col = '000000';
+  const st = [], pics = [];
+  const objOf = id => { try { return page.objs.has(id) ? page.objs.get(id) : (page.commonObjs.has(id) ? page.commonObjs.get(id) : null); } catch (e) { return null; } };
+  for (let i = 0; i < ol.fnArray.length; i++) {
+    const fn = ol.fnArray[i], a = ol.argsArray[i];
+    if (fn === O.save) st.push([ctm, col]);
+    else if (fn === O.restore) { const s = st.pop(); if (s) { ctm = s[0]; col = s[1]; } }
+    else if (fn === O.transform) ctm = mul(ctm, a);
+    else if (fn === O.paintFormXObjectBegin) { st.push([ctm, col]); if (Array.isArray(a[0]) && a[0].length === 6) ctm = mul(ctm, a[0]); }
+    else if (fn === O.paintFormXObjectEnd) { const s = st.pop(); if (s) { ctm = s[0]; col = s[1]; } }
+    else if (fn === O.setFillRGBColor) col = ArrayBuffer.isView(a) ? rgbHex(a[0], a[1], a[2]) : rgbHex(nb(a[0]), nb(a[1]), nb(a[2]));   /* pdf.js 3.11: 0-255 */
+    else if (fn === O.setFillGray) { const v = nb(a[0]); col = rgbHex(v, v, v); }
+    else if (fn === O.setFillCMYKColor) { const k = c01(a[3]); col = rgbHex(255 * (1 - c01(a[0])) * (1 - k), 255 * (1 - c01(a[1])) * (1 - k), 255 * (1 - c01(a[2])) * (1 - k)); }
+    else if (fn === O.showText) { if (Array.isArray(a[0])) a[0].forEach(c => { if (c && typeof c === 'object') { if (gl[gi]) gl[gi].col = col; gi++; } }); }
+    else if ((fn === O.paintImageXObject || fn === O.paintInlineImageXObject) && gi) {
+      const img = fn === O.paintInlineImageXObject ? a[0] : objOf(a[0]);
+      if (img) pics.push({ gi: Math.min(gi, gl.length), m: ctm, img: img });
+    }
+  }
+  pics.forEach(p => {
+    const alpha = imageAlpha(p.img);
+    const [a, b, c, d, e, f] = p.m, det = a * d - b * c;
+    if (!alpha || !det) return;
+    for (let j = 0; j < p.gi; j++) {
+      const g = gl[j];
+      if (g.cov) continue;
+      const cx = g.x + g.w / 2, cy = g.y + (g.fs || 10) * 0.35;
+      const u = (d * (cx - e) - c * (cy - f)) / det, v = (-b * (cx - e) + a * (cy - f)) / det;
+      if (u >= 0 && u <= 1 && v >= 0 && v <= 1 && alpha(u, 1 - v) >= 0.75) g.cov = true;
+    }
+  });
+  return gl;
+}
+/* how opaque a picture pdf.js decoded is at (u, t) - 0..1 across and down from its top left - or null when unknown */
+function imageAlpha(img) {
+  const W = img.width, H = img.height;
+  if (!(W > 0 && H > 0)) return null;
+  if (img.bitmap) {
+    const w = Math.min(W, 256), h = Math.min(H, 256), cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d');
+    try { cx.drawImage(img.bitmap, 0, 0, w, h); } catch (e) { return null; }
+    const px = cx.getImageData(0, 0, w, h).data;
+    return (u, t) => px[(Math.min(h - 1, Math.floor(t * h)) * w + Math.min(w - 1, Math.floor(u * w))) * 4 + 3] / 255;
+  }
+  if (img.data && img.kind === 3) {          /* RGBA_32BPP */
+    const px = img.data;
+    return (u, t) => px[(Math.min(H - 1, Math.floor(t * H)) * W + Math.min(W - 1, Math.floor(u * W))) * 4 + 3] / 255;
+  }
+  if (img.data && (img.kind === 1 || img.kind === 2)) return () => 1;   /* 1-bit grey or RGB: no see-through */
+  return null;
+}
+/* a picture of the page without its text (pdf.js draws the letters of a loaded font with fillText; a canvas whose
+   fillText / strokeText do nothing keeps every line, box, logo, stamp and signature and drops only the text) */
+async function renderBackdrop(page, vp) {
+  const s = Math.min(200 / 72, 2400 / Math.max(vp.width, vp.height));
+  const v = page.getViewport({ scale: s }), cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(v.width)); cv.height = Math.max(1, Math.round(v.height));
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillText = function () {}; ctx.strokeText = function () {};
+  await page.render({ canvasContext: ctx, viewport: v }).promise;
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
+  if (!blob) throw new Error('no backdrop');
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), url: URL.createObjectURL(blob) };
 }
 
 /* ── geometric multi-column table reconstructor ──
@@ -564,7 +799,10 @@ function buildBlocks() {
   for (let _pi = 0; _pi < pagesLines.length; _pi++){
     const pageBlocks = blk.filter(b => b.page === _pi);
     /* group images into rows of side-by-side figures (overlapping vertical extent) */
-    const rawImgs = (pagesImages[_pi] || []).slice().sort((a,b)=>b.top-a.top);
+    /* a picture the text is drawn on (a background, a watermark: pageBackdrop, A-041) goes behind the text at its own
+       place on the page, not between two paragraphs - it used to split a table in two */
+    const behind = (pagesImages[_pi] || []).filter(im => im.behind);
+    const rawImgs = (pagesImages[_pi] || []).filter(im => !im.behind).sort((a,b)=>b.top-a.top);
     const rows = [];
     rawImgs.forEach(im => {
       const hh = im.top - im.bottom;
@@ -579,6 +817,8 @@ function buildBlocks() {
       if (idx < 0) idx = res.length;
       res.splice(idx, 0, im);
     });
+    /* anchored right after the page's first block: that block carries the page break when each PDF page starts a new one */
+    if (behind.length) res.splice(Math.min(1, res.length), 0, { type:'image', behind:true, page:_pi, items: behind.map(im => ({ bytes:im.bytes, x:im.x, top:im.top, w:im.w, h:im.h, pageH:im.pageH })) });
     for (const b of res) withImg.push(b);
   }
   return withImg;
