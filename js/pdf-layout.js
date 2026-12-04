@@ -209,7 +209,7 @@ function pageToLines(page, content, pageW, colors) {
       delete cl.chunks;
     });
     ln.cells = cells;
-    ln.frags = ln.chunks.map(c => ({ str: c.str, str0: c.str0, x: c.x, x1: c.x + (c.w||0), fs: c.fs, gf: gapF }));
+    ln.frags = ln.chunks.map(c => ({ str: c.str, str0: c.str0, x: c.x, x1: c.x + (c.w||0), fs: c.fs, gf: gapF, fam: c.fam, bold: c.bold, ital: c.ital }));
     delete ln.chunks;
     if (ln.runs.some(r => r.str.trim() !== '')) out.push(ln);
   }
@@ -480,6 +480,21 @@ function inkFrags(ln, gl) {
   });
   return out;
 }
+/* the look most of a group's letters are drawn in (font, weight, slant, size; counted by letters) and its biggest size:
+   the groups of one line can be in different fonts and sizes, and each frame keeps its own (a form's «7» drawn in
+   Sakkal Majalla took the Arial of the Arabic label beside it, 2026-12-04) */
+function groupStyle(G) {
+  const n = {};
+  let best = null, top = 0, big = 0;
+  G.forEach(f => {
+    big = Math.max(big, f.fs || 0);
+    if (f.fam === undefined) return;
+    const k = [f.fam, !!f.bold, !!f.ital, f.fs].join('|'), c = f.str.trim().length;
+    n[k] = (n[k] || 0) + c;
+    if (n[k] > top) { top = n[k]; best = f; }
+  });
+  return best ? { fam: best.fam, bold: best.bold, ital: best.ital, fs: best.fs, big: big } : null;
+}
 function exactFrames(lines, rtlPage, gl) {
   const frames = [];
   /* text a picture drawn after it covers is not on the paper (coverGlyphs): it gets no frame - unless it is most of a
@@ -498,7 +513,7 @@ function exactFrames(lines, rtlPage, gl) {
     const one = cells.length === 1 && fr.length === all.length;   /* a line with a covered piece takes its text from what is left */
     const row = cells.map(G => {
       const g = G.filter(f => f.str.trim());
-      let runs;
+      let runs, gst = null;
       if (one) {
         runs = ln.runs.map(r => ({ str: r.str, bold: r.bold, ital: r.ital, fam: r.fam, color: r.color, fs: r.fs }));
         while (runs.length && !runs[0].str.trim()) runs.shift();
@@ -506,8 +521,8 @@ function exactFrames(lines, rtlPage, gl) {
         if (runs.length) { runs[0].str = runs[0].str.replace(/^\s+/, ''); runs[runs.length - 1].str = runs[runs.length - 1].str.replace(/\s+$/, ''); }
       } else {
         /* the line's runs had their brackets turned (a file that writes them mirrored, A-038): so does each group of it */
-        const t = bidiCellText(G);
-        runs = [{ str: ln.brTurn && typeof fixBrackets === 'function' ? fixBrackets(t) : t, bold: st.bold, ital: st.ital, fam: st.fam, color: st.color, fs: st.fs || ln.fs }];
+        const t = bidiCellText(G), s0 = (gst = groupStyle(g)) || st;
+        runs = [{ str: ln.brTurn && typeof fixBrackets === 'function' ? fixBrackets(t) : t, bold: s0.bold, ital: s0.ital, fam: s0.fam, color: st.color, fs: s0.fs || st.fs || ln.fs }];
       }
       /* the colour the page fills this text with, when the runs have one colour (extractTextColors matches colours by
          counting pieces, which fails on most designed pages): white letters on a photo stay white */
@@ -517,7 +532,7 @@ function exactFrames(lines, rtlPage, gl) {
       if (fcol && new Set(runs.map(r => r.color || '000000')).size === 1) runs.forEach(r => { r.color = fcol; });
       const text = runs.map(r => r.str).join('');
       return { runs: runs, text: text, x0: Math.min.apply(null, g.map(f => f.x)), x1: Math.max.apply(null, g.map(f => f.x1)),
-               y: ln.y, fs: ln.fs || st.fs || 11, rtl: /[؀-ۿ]/.test(text) };
+               y: ln.y, fs: (gst && gst.big) || ln.fs || st.fs || 11, rtl: /[؀-ۿ]/.test(text) };
     }).filter(c => c.text.trim());
     row.sort((a, b) => rtlPage ? b.x1 - a.x1 : a.x0 - b.x0);
     row.forEach(c => frames.push(c));
