@@ -902,24 +902,53 @@ async function repairCalibriText(ol, content, page) {
     /* the style of a blank is the style of the letter before it, so a space does not cut a bold run in two */
     const style = us.map(u => family[u.g.f]);
     us.forEach((u, i) => { if (u.t.trim() === '' && i > 0) style[i] = style[i - 1]; });
-    /* one item per stretch of the same direction and style; a gap inside it is a space, a wide gap starts a new item */
+    /* one item per stretch of the same direction and style; a gap inside it is a space, a wide gap starts a new item.
+       Wide = more than 0.6 em from the last letter of the stretch to the next letter (a space glyph between does not close
+       it), where pdf.js itself starts a new item (SPACE_IN_FLOW_MAX_FACTOR, pdf.js 3.11); it was 1.5 em between any two
+       glyphs, which joined two cells of a table row into one piece («AED 3,000.00 BENDING», A-042). And the spaces at the
+       ends of an item are a piece of their own (" ", as wide as they are), as pdf.js gives a gap (pushWhitespace): inside
+       the item a number carried its two spaces up to the cell beside it, and turned round with the right-to-left line they
+       landed on the wrong side («تسليم2914»); left out, a real space narrower than the line builders' gap went with them
+       («في ٤ سنوات» read «في٤سنوات»: a 2.9 pt space glyph, 2.2 pt between the inks). */
     const gapAfter = k => us[k + 1].g.x - (us[k].g.x + us[k].g.w);
-    let from = 0;
+    const ink = us.map(u => u.t.trim() !== ''), endOf = u => u.g.x + u.g.w;
+    let blank = null;                                       /* spaces waiting to be a piece: [first unit, last unit] */
+    const flushBlank = () => {
+      if (!blank) return;
+      const a = us[blank[0]].g, z = us[blank[1]].g;
+      items.push({ str: ' ', dir: 'ltr', width: Math.max(0, z.x + z.w - a.x), height: row.fs,
+        transform: [a.m[0], a.m[1], a.m[2], a.m[3], a.x, row.y], fontName: a.f, hasEOL: false });
+      blank = null;
+    };
+    const addBlank = (k0, k1) => { if (k0 > k1) return; if (blank && blank[1] === k0 - 1) blank[1] = k1; else { flushBlank(); blank = [k0, k1]; } };
+    let from = 0, end = ink[0] ? endOf(us[0]) : null;
     for (let i = 1; i <= us.length; i++) {
       const gap = i < us.length ? gapAfter(i - 1) : 0;
-      if (i < us.length && c[i] === c[from] && style[i] === style[from] && gap < row.fs * 1.5 && gap > -row.fs * 0.5) continue;
-      const seg = us.slice(from, i), a = seg[0].g, z = seg[seg.length - 1].g;
+      const wide = i < us.length && ink[i] && end != null && us[i].g.x - end > row.fs * 0.6;
+      if (i < us.length && c[i] === c[from] && style[i] === style[from] && gap < row.fs * 1.5 && gap > -row.fs * 0.5 && !wide) {
+        if (ink[i]) end = end == null ? endOf(us[i]) : Math.max(end, endOf(us[i]));
+        continue;
+      }
+      if (!ink.slice(from, i).some(Boolean)) { addBlank(from, i - 1); from = i; end = i < us.length && ink[i] ? endOf(us[i]) : null; continue; }
+      let a0 = from, z0 = i - 1;
+      while (!ink[a0]) a0++;
+      while (!ink[z0]) z0--;
+      addBlank(from, a0 - 1);
+      flushBlank();
+      const seg = us.slice(a0, z0 + 1), a = seg[0].g, z = seg[seg.length - 1].g;
       const parts = [];
       seg.forEach((u, k) => {
         parts.push(u.t);
-        if (k < seg.length - 1 && gapAfter(from + k) > row.fs * 0.1 && u.t.trim() !== '' && seg[k + 1].t.trim() !== '') parts.push(' ');
+        if (k < seg.length - 1 && gapAfter(a0 + k) > row.fs * 0.1 && u.t.trim() !== '' && seg[k + 1].t.trim() !== '') parts.push(' ');
       });
       const str = (c[from] === 'R' ? parts.reverse() : parts).join('');
       const lead = seg.find(u => u.t.trim() !== '') || seg[0];
       items.push({ str: str, dir: c[from] === 'R' ? 'rtl' : 'ltr', width: z.x + z.w - a.x, height: row.fs,
         transform: [a.m[0], a.m[1], a.m[2], a.m[3], a.x, row.y], fontName: lead.g.f, hasEOL: false });
-      from = i;
+      addBlank(z0 + 1, i - 1);
+      from = i; end = i < us.length && ink[i] ? endOf(us[i]) : null;
     }
+    flushBlank();
   });
   const turned = it => it.transform && Math.abs(it.transform[1]) >= Math.abs(it.transform[0]) * 0.02;
   content.items = content.items.filter(it => !family[it.fontName] || turned(it)).concat(items);
