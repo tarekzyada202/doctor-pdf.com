@@ -742,13 +742,21 @@ function glyphUnits(glyphs, isDot) {
 /* A blank glyph is not always a gap between words. Word puts a space glyph in front of a run of letters and then steps
    back over it: the pen goes back right after the space, or (in a file another program rewrote) the space starts where
    a letter starts and lies on top of it. Those are left out. A real space may touch the letter next to it, but it does
-   not start where that letter starts. */
+   not start where that letter starts.
+   Word also draws many spaces twice, the second 0.12 pt left of the first and nearly all on top of it (A-032: 30 on
+   one page of a test file, «لأدرك  بأني»). One space is kept, the first drawn: two spaces that share most of their
+   width are one gap, as pdfplumber's dedupe_chars keeps one of two like characters drawn at the same place. Two real
+   spaces in a row lie side by side and do not overlap. */
 function ghostSpace(g) { return g.adv > 0 && g.back >= g.adv * 0.7; }
 function dropGhostSpaces(units) {
   const sp = u => u.g.u.trim() === '';
-  return units.filter(s => !sp(s) || joinPiece(s.g) || !(ghostSpace(s.g) ||
+  const over = (o, s) => Math.abs(o.g.y - s.g.y) < s.g.fs * 0.3 &&
+    Math.min(o.g.x + o.g.w, s.g.x + s.g.w) - Math.max(o.g.x, s.g.x) >= Math.min(o.g.w, s.g.w) * 0.5;
+  const kept = units.filter(s => !sp(s) || joinPiece(s.g) || !(ghostSpace(s.g) ||
     units.some(o => !sp(o) && o.g.f === s.g.f && Math.abs(o.g.y - s.g.y) < s.g.fs * 0.3 && Math.abs(o.g.x - s.g.x) < s.g.fs * 0.12 &&
       Math.min(o.g.x + o.g.w, s.g.x + s.g.w) - Math.max(o.g.x, s.g.x) >= s.g.w * 0.5)));
+  return kept.filter((s, i) => !sp(s) || joinPiece(s.g) ||
+    !kept.some((o, k) => k < i && sp(o) && !joinPiece(o.g) && Math.abs(o.g.fs - s.g.fs) < 0.05 && over(o, s)));
 }
 /* the hair-thin blank pieces Calibri puts between some joined letters to lengthen the join: part of the word, no text */
 function joinPiece(g) { return g.u.trim() === '' && g.w < g.fs * 0.1; }
@@ -887,8 +895,17 @@ async function repairCalibriText(ol, content, page) {
     if (row) row.units.push(u); else rows.push({ fs: u.g.fs, y: u.g.y, units: [u] });
   });
   const items = [];
+  /* the middle of everything else written on the page - the other fonts' items and the letters of this repair - to see
+     whether a blank at the end of a row has anything past it on its baseline */
+  const marks = [], gaps = [];
+  content.items.forEach(it => { if (!family[it.fontName] && it.transform && (it.str || '').trim() !== '') marks.push({ x: it.transform[4] + (it.width || 0) / 2, y: it.transform[5] }); });
+  /* the spaces pdf.js wrote in another font (the font of the piece before the gap): a blank of this repair over one of
+     them is the same gap, written twice («بات  AB») */
+  content.items.forEach(it => { if (!family[it.fontName] && it.transform && it.str && it.str.trim() === '') gaps.push({ x0: it.transform[4], x1: it.transform[4] + (it.width || 0), y: it.transform[5] }); });
+  units.forEach(u => { if (u.t.trim() !== '') marks.push({ x: u.g.x + u.g.w / 2, y: u.g.y, u: u }); });
   rows.forEach(row => {
     const us = row.units.sort((p, q) => p.g.x - q.g.x);
+    const own = new Set(us);
     const c = us.map(u => cls(u.t));
     const base = c.filter(k => k === 'R').length >= c.filter(k => k === 'L').length ? 'R' : 'L';
     for (let i = 0; i < c.length; i++) {
@@ -909,14 +926,26 @@ async function repairCalibriText(ol, content, page) {
        ends of an item are a piece of their own (" ", as wide as they are), as pdf.js gives a gap (pushWhitespace): inside
        the item a number carried its two spaces up to the cell beside it, and turned round with the right-to-left line they
        landed on the wrong side («تسليم2914»); left out, a real space narrower than the line builders' gap went with them
-       («في ٤ سنوات» read «في٤سنوات»: a 2.9 pt space glyph, 2.2 pt between the inks). */
+       («في ٤ سنوات» read «في٤سنوات»: a 2.9 pt space glyph, 2.2 pt between the inks).
+       But blanks at an end of the row with nothing written past them on that baseline are no gap between anything: in
+       the test file Word ended each line with a space (4.4 pt past the last letter, often in its second Calibri font),
+       and it came out as a space at the end of every line (A-032: 13 lines of 13). They are left out, as
+       pdf.js leaves out a space that nothing follows (it writes a space only when the next glyph comes). */
     const gapAfter = k => us[k + 1].g.x - (us[k].g.x + us[k].g.w);
     const ink = us.map(u => u.t.trim() !== ''), endOf = u => u.g.x + u.g.w;
+    const lone = (k0, k1) => {
+      const left = k0 === 0, right = k1 === us.length - 1;
+      if (!left && !right) return false;
+      const x0 = us[k0].g.x, x1 = us[k1].g.x + us[k1].g.w;
+      const past = side => marks.some(m => !own.has(m.u) && Math.abs(m.y - row.y) < row.fs * 0.3 && (side < 0 ? m.x < x0 : m.x > x1));
+      return (left && !past(-1)) || (right && !past(1));
+    };
+    const twice = (x0, x1) => gaps.some(s => Math.abs(s.y - row.y) < row.fs * 0.3 && Math.min(s.x1, x1) - Math.max(s.x0, x0) >= Math.min(s.x1 - s.x0, x1 - x0) * 0.5);
     let blank = null;                                       /* spaces waiting to be a piece: [first unit, last unit] */
     const flushBlank = () => {
       if (!blank) return;
       const a = us[blank[0]].g, z = us[blank[1]].g;
-      items.push({ str: ' ', dir: 'ltr', width: Math.max(0, z.x + z.w - a.x), height: row.fs,
+      if (!lone(blank[0], blank[1]) && !twice(a.x, z.x + z.w)) items.push({ str: ' ', dir: 'ltr', width: Math.max(0, z.x + z.w - a.x), height: row.fs,
         transform: [a.m[0], a.m[1], a.m[2], a.m[3], a.x, row.y], fontName: a.f, hasEOL: false });
       blank = null;
     };
