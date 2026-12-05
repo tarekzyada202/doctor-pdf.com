@@ -70,24 +70,29 @@ const DPDF_UNFOLD = [[0xA0, 0xA0], [0xB5, 0xB5], [0x37E, 0x37E], [0xEB3, 0xEB3],
   [0xFB46, 0xFBA1], [0xFBA4, 0xFBA9], [0xFBAE, 0xFBB1], [0xFBD3, 0xFBDC], [0xFBDE, 0xFBE7], [0xFBEA, 0xFBF8], [0xFBFC, 0xFBFD],
   [0xFC00, 0xFC5D], [0xFC64, 0xFCF1], [0xFCF5, 0xFD3D], [0xFD88, 0xFD88], [0xFDF4, 0xFDF4], [0xFDFA, 0xFDFB],
   [0xFE71, 0xFE71], [0xFE77, 0xFE77], [0xFE79, 0xFE79], [0xFE7B, 0xFE7B], [0xFE7D, 0xFE7D]];
+/* one string, as unfoldForms changes the text of a piece (dropFakeSpaces matches a piece's text to its glyphs with it) */
+function unfoldIn(c) { if (c < 0xA0) return false; for (let i = 0; i < DPDF_UNFOLD.length; i++) { const r = DPDF_UNFOLD[i]; if (c < r[0]) return false; if (c <= r[1]) return true; } return false; }
+const DPDF_LONG_ST = String.fromCharCode(0x17F) + 't';             /* pdf.js writes U+FB05 as long-s + t */
+/* alef with fathatan drawn as one glyph (U+FD3C / U+FD3D): the fathatan first, on the letter before the alef - what
+   the tools gave before unfoldForms existed and what Chrome's PDF engine gives for the same glyph */
+const DPDF_TANWEEN_ALEF = String.fromCharCode(0x64B, 0x627);
+function unfoldText(s) {
+  let out = '', run = '', hit = false;
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    if (c === 0xFD3C || c === 0xFD3D) { if (run) { out += run.normalize('NFKC'); run = ''; } out += DPDF_TANWEEN_ALEF; hit = true; continue; }
+    if (unfoldIn(c)) { run += ch; hit = true; continue; }
+    if (run) { out += run.normalize('NFKC'); run = ''; }
+    if (c === 0xFB05) { out += DPDF_LONG_ST; hit = true; } else out += ch;
+  }
+  return hit ? out + (run ? run.normalize('NFKC') : '') : s;
+}
 function unfoldForms(content) {
-  const inSet = c => { if (c < 0xA0) return false; for (let i = 0; i < DPDF_UNFOLD.length; i++) { const r = DPDF_UNFOLD[i]; if (c < r[0]) return false; if (c <= r[1]) return true; } return false; };
-  const longSt = String.fromCharCode(0x17F) + 't';                     /* pdf.js writes U+FB05 as long-s + t */
-  /* alef with fathatan drawn as one glyph (U+FD3C / U+FD3D): the fathatan first, on the letter before the alef - what
-     the tools gave before this function existed and what Chrome's PDF engine gives for the same glyph */
-  const tanweenAlef = String.fromCharCode(0x64B, 0x627);
   content.items.forEach(it => {
     const s = it.str;
     if (typeof s !== 'string' || !s) return;
-    let out = '', run = '', hit = false;
-    for (const ch of s) {
-      const c = ch.codePointAt(0);
-      if (c === 0xFD3C || c === 0xFD3D) { if (run) { out += run.normalize('NFKC'); run = ''; } out += tanweenAlef; hit = true; continue; }
-      if (inSet(c)) { run += ch; hit = true; continue; }
-      if (run) { out += run.normalize('NFKC'); run = ''; }
-      if (c === 0xFB05) { out += longSt; hit = true; } else out += ch;
-    }
-    if (hit) it.str = out + (run ? run.normalize('NFKC') : '');
+    const u = unfoldText(s);
+    if (u !== s) it.str = u;
   });
 }
 
@@ -714,6 +719,118 @@ function fixPieceShift(ol, content) {
 function mayNeedShiftFix(content) {
   const S = fixPieceShift.files;
   return !!S && content.items.some(it => it.fontName && S[it.fontName.split('_f')[0]]);
+}
+
+/* ── Spaces pdf.js puts inside a word (A-029) ─────────────────────────────────────────────────────────────────
+   pdf.js 3.11 writes a space inside a piece wherever the pen moves on by more than 0.102 of the font size between two
+   glyphs (SPACE_IN_FLOW_MIN_FACTOR), whether or not the page draws a space there. A book whose every letter is placed on
+   its own («رواية آخر حجر في الهرم», page 12) leaves 0.12 of the font size after a letter that does not join the next one,
+   so «العسكرية» came out «العسكر ية» in all four text tools; the same book draws its word spaces as space characters 0.29
+   of the font size wide. PDFium (Chrome's engine) takes such a gap for a space only past half the width of the font's own
+   space (CalculateSpaceThreshold in core/fpdftext/cpdf_textpage.cpp).
+   dropFakeSpaces(ol, content) takes such a space out of an Arabic piece when the page draws no space glyph there, the
+   font draws spaces of its own on the page (3 or more) and the gap is narrower than half of them (their median width).
+   Which space of the piece's text sits between which two glyphs is found by matching the text to the piece's glyphs one by
+   one (reading order for a right-to-left piece: pdf.js reversed it character by character, then unfoldForms ran); a piece
+   whose text does not match its glyphs exactly is left as it is. It runs where fixPieceShift runs and returns how many
+   spaces it took out. dropFakeSpaces.fonts notes, per font, 'drop' (spaces taken out) or how many pages were looked at
+   without one; extract-text and edit-pdf ask for the operator list when mayNeedSpaceFix says so. */
+function dropFakeSpaces(ol, content) {
+  const st = dropFakeSpaces.fonts || (dropFakeSpaces.fonts = {});
+  const arRe = /[؀-ۿ]/;
+  const cand = content.items.filter(it => typeof it.str === 'string' && /\S \S/.test(it.str) && arRe.test(it.str) && it.fontName &&
+    it.transform && it.transform[0] > 0 && Math.abs(it.transform[1]) <= it.transform[0] * 1e-6 && Math.abs(it.transform[2]) <= it.transform[0] * 1e-6);
+  dropFakeSpaces.last = 0;
+  if (!cand.length) return 0;
+  const gl = pageGlyphs(ol);
+  const drawn = {};
+  gl.forEach(g => { if (g.ws && g.flat && g.w > 0 && g.fs > 0) (drawn[g.f] || (drawn[g.f] = [])).push(g.w / g.fs); });
+  const half = {};
+  for (const f in drawn) { const a = drawn[f].sort((x, y) => x - y); if (a.length >= 3) half[f] = a[a.length >> 1] / 2; }
+  const line = new Map();                                     /* glyphs by font and baseline, for the fonts that draw spaces */
+  gl.forEach((g, i) => { if (g.flat && half[g.f] !== undefined) { const k = g.f + '|' + Math.round(g.y); (line.get(k) || line.set(k, []).get(k)).push(i); } });
+  const rev = s => s.split('').reverse().join('');
+  const seen = {};
+  let dropped = 0;
+  for (const it of cand) {
+    const f = it.fontName, h = half[f];
+    seen[f] = true;
+    if (h === undefined) continue;
+    const t = it.transform, near = line.get(f + '|' + Math.round(t[5]));
+    if (!near) continue;
+    const tol = 0.02 + Math.abs(t[4]) * 1e-5;
+    let s0 = -1, best = Infinity;                             /* the glyph the piece starts with */
+    for (const i of near) {
+      const g = gl[i];
+      if (g.ws || g.zero || Math.abs(g.y - t[5]) > tol) continue;
+      const d = Math.abs(g.x - t[4]);
+      if (d < best) { best = d; s0 = i; }
+    }
+    if (s0 < 0 || best > gl[s0].fs * 0.05) continue;
+    /* the piece's glyphs: from that one on, in drawing order, in its font, on its baseline, up to its end */
+    const end = t[4] + (it.width || 0), idx = [];
+    for (let k = s0; k < gl.length; k++) {
+      const g = gl[k];
+      if (g.f !== f || Math.abs(g.y - t[5]) > tol || g.x < t[4] - g.fs * 0.05 || g.x > end + g.fs * 0.05) break;
+      idx.push(k);
+    }
+    /* pdf.js can write a space the page draws a glyph or two away from where it is drawn (an Acrobat form draws it between
+       «اليها» and «بعلامة»; pdf.js writes it between the beh and the ain): a space found within two glyphs of a drawn space
+       that pdf.js did not write where it stands is that drawn space, never one to take out */
+    const match = rtl => {
+      const order = rtl ? idx.slice().reverse() : idx, s = it.str, spaces = [];
+      let p = 0, prev = -1, j = 0, pend = -9;
+      for (const k of order) {
+        const g = gl[k];
+        if (g.ws) {                                             /* a space the page draws */
+          if (s[p] === ' ') p++;
+          else if (spaces.length && j - spaces[spaces.length - 1].j <= 2) spaces.pop();
+          else pend = j;
+          prev = -1; continue;
+        }
+        const tok = unfoldText(rtl ? rev(g.u) : g.u);
+        if (!tok) continue;
+        if (s.startsWith(tok, p)) { p += tok.length; prev = k; j++; continue; }
+        if (prev >= 0 && s[p] === ' ' && s.startsWith(tok, p + 1)) {   /* a space pdf.js wrote between two glyphs */
+          if (j - pend <= 2) pend = -9;
+          else spaces.push({ at: p, a: rtl ? k : prev, b: rtl ? prev : k, j });
+          p += 1 + tok.length; prev = k; j++; continue;
+        }
+        return null;
+      }
+      return p === s.length ? spaces : null;
+    };
+    const spaces = match(true) || match(false);
+    if (!spaces || !spaces.length) continue;
+    /* a: the glyph drawn before the gap, b: the one after it; the gap runs from the end of the last glyph with a width.
+       Only a gap pdf.js could have taken for a space (0.09 of the font size or more) is one it wrote itself. */
+    const last = idx[idx.length - 1], cut = [];
+    for (const sp of spaces) {
+      let a = sp.a, b = sp.b;
+      while (a > s0 && gl[a].zero) a--;
+      while (b < last && gl[b].zero) b++;
+      const A = gl[a], B = gl[b];
+      if (A.zero || B.zero) continue;
+      const gap = (B.x - (A.x + A.adv)) / B.fs;
+      if (gap >= 0.09 && gap < h) cut.push(sp.at);
+    }
+    if (!cut.length) continue;
+    let str = it.str;
+    cut.sort((x, y) => y - x).forEach(i => { str = str.slice(0, i) + str.slice(i + 1); });
+    it.str = str;
+    dropped += cut.length;
+    st[f] = 'drop';
+  }
+  for (const f in seen) if (st[f] !== 'drop') st[f] = (st[f] || 0) + 1;
+  dropFakeSpaces.last = dropped;
+  return dropped;
+}
+/* ask for the operator list when an Arabic piece holds a space and its font has had such spaces taken out, or has not yet
+   been looked at on 3 pages */
+function mayNeedSpaceFix(content) {
+  const st = dropFakeSpaces.fonts || {};
+  return content.items.some(it => it.fontName && typeof it.str === 'string' && /\S \S/.test(it.str) && /[؀-ۿ]/.test(it.str) &&
+    (st[it.fontName] === 'drop' || !(st[it.fontName] >= 3)));
 }
 
 /* a zero-width glyph belongs to the letter it is drawn over */

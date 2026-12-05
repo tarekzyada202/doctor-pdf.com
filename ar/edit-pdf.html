@@ -448,7 +448,7 @@ html[lang="en"] .help-cta .ar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
 <script src="/js/pdf-unlock.js?v=20261009a"></script>
-<script src="/js/ar-text.js?v=20261205a"></script>
+<script src="/js/ar-text.js?v=20261205b"></script>
 <script src="/js/form-fill.js?v=20261002a"></script>
 <script>
 const LANGS={
@@ -911,9 +911,10 @@ async function extractTextRuns(p){
   /* joined letters reversed by pdf.js: the operator list is fetched when the text shows a reversed lam-alef with a hamza, or when a font
      on the page draws two letters as one glyph or is not yet known not to (mayNeedLigatureFix, js/ar-text.js) */
   /* the operator list is fetched at most once a page. Whenever it is, pieces pdf.js placed off the glyphs the page draws are moved back
-     first, and a file seen with such pieces is asked about on every page (fixPieceShift, mayNeedShiftFix: js/ar-text.js, A-031) */
-  let _ol=null;const opList=async()=>{if(!_ol){_ol=await p.pdfPage.getOperatorList();try{fixPieceShift(_ol,tc);}catch(e){}}return _ol;};
-  try{if(mayNeedShiftFix(tc))await opList();}catch(e){}
+     first, and a file seen with such pieces is asked about on every page (fixPieceShift, mayNeedShiftFix: js/ar-text.js, A-031),
+     and spaces pdf.js wrote inside a word where the page draws none are taken out (dropFakeSpaces, mayNeedSpaceFix: A-029) */
+  let _ol=null;const opList=async()=>{if(!_ol){_ol=await p.pdfPage.getOperatorList();try{fixPieceShift(_ol,tc);}catch(e){}try{dropFakeSpaces(_ol,tc);}catch(e){}}return _ol;};
+  try{if(mayNeedShiftFix(tc)||mayNeedSpaceFix(tc))await opList();}catch(e){}
   try{if(/ا[آأإا]ل/.test(tc.items.map(i=>i.str||'').join(''))||mayNeedLigatureFix(tc)){const ol=await opList();noteLigatureFonts(ol,tc);fixRtlLigatures(ol,tc);try{await repairWordLigatures(ol,tc,p.pdfPage);}catch(e){}}}catch(e){}
   /* a Word file set in Calibri carries wrong text for joined letters (alef maksura and yeh go missing): read them from the glyphs (js/ar-text.js) */
   try{if(tc.items.some(i=>i.str&&/[؀-ۿ]/.test(i.str))&&mayNeedCalibriRepair(tc))await repairCalibriText(await opList(),tc,p.pdfPage);}catch(e){}
