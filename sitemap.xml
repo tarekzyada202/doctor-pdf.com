@@ -122,6 +122,16 @@
   </url>
 
   <url>
+    <loc>https://doctor-pdf.com/scan-to-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://doctor-pdf.com/scan-to-pdf"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://doctor-pdf.com/ar/scan-to-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://doctor-pdf.com/scan-to-pdf"/>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
     <loc>https://doctor-pdf.com/pdf-to-image</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://doctor-pdf.com/pdf-to-image"/>
     <xhtml:link rel="alternate" hreflang="ar" href="https://doctor-pdf.com/ar/pdf-to-image"/>
@@ -266,6 +276,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://doctor-pdf.com/image-to-pdf"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://doctor-pdf.com/image-to-pdf"/>
     <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://doctor-pdf.com/ar/scan-to-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://doctor-pdf.com/ar/scan-to-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://doctor-pdf.com/scan-to-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://doctor-pdf.com/scan-to-pdf"/>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

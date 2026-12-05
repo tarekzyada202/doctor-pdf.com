@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<!-- dpdf-logo-v1 -->
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#6366f1">
+<meta property="og:image" content="https://doctor-pdf.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Doctor PDF">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://doctor-pdf.com/og-image.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scan to PDF — Free Document Scanner Online | Doctor PDF</title>
+<link rel="canonical" href="https://doctor-pdf.com/scan-to-pdf">
+<link rel="alternate" hreflang="en" href="https://doctor-pdf.com/scan-to-pdf">
+<link rel="alternate" hreflang="ar" href="https://doctor-pdf.com/ar/scan-to-pdf">
+<link rel="alternate" hreflang="x-default" href="https://doctor-pdf.com/scan-to-pdf">
+<meta name="description" content="Scan documents with your phone camera and turn them into a PDF. Finds the corners of the paper and straightens the page. Free, no app, no upload — 100% in your browser.">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<script>/* dpdf_lang_redirect */
+(function(){try{
+  if(location.pathname==='/ar'||location.pathname.slice(0,4)==='/ar/')return;        /* already on an Arabic URL */
+  var pref=localStorage.getItem('dpdf_lang');
+  var goAr;
+  if(pref==='ar')goAr=true;
+  else if(pref==='en')goAr=false;
+  else{var ls=navigator.languages||[navigator.language||''];goAr=ls.some(function(l){return (l||'').slice(0,2).toLowerCase()==='ar';});}
+  if(!goAr)return;
+  var p=location.pathname;
+  var target=(p==='/'||p==='')?'/ar/':'/ar'+p;
+  location.replace(target+location.search+location.hash);
+}catch(e){}})();
+</script>
+<script>
+// Apply theme & lang BEFORE render to avoid flash
+(function(){
+  var d=localStorage.getItem('dpdf_dark');
+  if(d==='1'||(d===null&&matchMedia('(prefers-color-scheme:dark)').matches))document.documentElement.setAttribute('data-theme','dark');
+  var l=localStorage.getItem('dpdf_lang')||'en';
+  document.documentElement.lang=l;
+  document.documentElement.dir=l==='ar'?'rtl':'ltr';
+})();
+</script>
+<style>
+:root{
+  --bg:#ffffff;--bg2:#f8f8f8;--bg3:#f1f1f1;
+  --text:#1a1a1a;--text2:#555;--text3:#888;
+  --border:#e0e0e0;--border2:#d0d0d0;
+  --primary:#6366f1;--primary-h:#4f46e5;--primary-light:#eef2ff;
+  --secondary:#8b5cf6;
+  --danger:#ef4444;--danger-light:#fef2f2;
+  --success:#22c55e;--success-light:#f0fdf4;
+  --radius:10px;--radius-sm:6px;--radius-lg:14px;
+  --shadow:0 1px 3px rgba(0,0,0,.08);
+  --panel:360px;
+  --font-en:'Inter',sans-serif;--font-ar:'Cairo',sans-serif;
+}
+[data-theme="dark"]{
+  --bg:#18181b;--bg2:#1f1f23;--bg3:#27272a;
+  --text:#fafafa;--text2:#a1a1aa;--text3:#71717a;
+  --border:#3f3f46;--border2:#52525b;
+  --primary-light:#312e81;
+  --danger-light:#2d1010;--success-light:#052e16;
+  --shadow:0 1px 3px rgba(0,0,0,.3);
+}
+html[lang="ar"] *{font-family:var(--font-ar)}
+html[lang="en"] *{font-family:var(--font-en)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg2);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+
+/* ── NAV ── */
+.nav{height:56px;background:var(--bg);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:16px;flex-shrink:0;z-index:100}
+.nav-logo{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:600;font-size:17px;color:var(--primary)}
+.nav-logo svg{width:28px;height:28px}
+.nav-sep{flex:1}
+.nav-btn{height:34px;padding:0 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text2);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .15s}
+.nav-btn:hover{background:var(--bg3);border-color:var(--border2);color:var(--text)}
+/* Privacy badge */
+.nav-privacy{display:flex;align-items:center;gap:5px;padding:4px 10px;background:var(--success-light);border:1px solid var(--success);border-radius:20px;font-size:11px;font-weight:600;color:var(--success);white-space:nowrap;cursor:default}
+.nav-privacy svg{width:12px;height:12px;flex-shrink:0}
+@media(max-width:700px){.nav-privacy span{display:none}}
+.tools-dropdown{position:relative}
+.tools-menu{position:absolute;top:calc(100% + 6px);left:0;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:6px;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.12);display:none;z-index:999}
+[dir="rtl"] .tools-menu{left:auto;right:0}
+.tools-menu.open{display:block}
+.tools-menu a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--radius-sm);color:var(--text);text-decoration:none;font-size:13px;transition:background .1s}
+.tools-menu a:hover{background:var(--bg3)}
+.tools-menu a svg{width:16px;height:16px;opacity:.6}
+
+/* ── WORKSPACE ── */
+.workspace{height:calc(100vh - 56px);display:flex;overflow:hidden}
+.seo-content{max-width:820px;margin:0 auto;width:100%;padding:52px 24px 72px;box-sizing:border-box}
+.seo-content h2{font-size:1.55em;font-weight:800;margin:0 0 22px;color:var(--text)}
+.seo-content .seo-about h2{margin-top:8px}
+.seo-content .seo-about h2:not(:first-child){margin-top:40px}
+.seo-about p{line-height:1.85;color:var(--text2);margin:0 0 16px;font-size:1.02em}
+.seo-list{margin:0 0 14px;padding-inline-start:22px;color:var(--text2);line-height:1.9}
+.seo-list li{margin-bottom:9px}
+.priv-cta{display:block;margin:6px 0 30px;padding:13px 18px;background:var(--success-light);border:1px solid var(--success);border-radius:10px;color:var(--success);font-weight:700;text-decoration:none;text-align:center;line-height:1.6}
+html[lang="ar"] .priv-cta .en{display:none}
+html[lang="en"] .priv-cta .ar{display:none}
+.seo-steps{list-style:none;padding:0;margin:0 0 44px;counter-reset:step}
+.seo-steps li{position:relative;padding-inline-start:46px;margin-bottom:16px;line-height:1.7;color:var(--text2)}
+.seo-steps li::before{counter-increment:step;content:counter(step);position:absolute;inset-inline-start:0;top:-2px;width:30px;height:30px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9em}
+.faq-item{border-top:1px solid var(--border);padding:18px 0}
+.faq-item:last-child{border-bottom:1px solid var(--border)}
+.faq-item h3{font-size:1.05em;font-weight:700;margin:0 0 8px;color:var(--text)}
+.faq-item p{margin:0;color:var(--text2);line-height:1.75}
+.why{background:var(--primary-light);border:1px solid var(--border);border-radius:var(--radius);padding:26px 28px;margin-bottom:46px}
+.why h2{margin-top:0;margin-bottom:10px}
+.why-lead{color:var(--text2);margin:0 0 20px;line-height:1.7}
+.why-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 26px}
+.why-item{display:flex;align-items:flex-start;gap:10px;color:var(--text);line-height:1.5;font-weight:600;font-size:.95em}
+.why-item svg{flex-shrink:0;width:20px;height:20px;color:var(--success);margin-top:1px}
+@media(max-width:560px){.why-grid{grid-template-columns:1fr}}
+
+.content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.panel{width:var(--panel);background:var(--bg);border-inline-start:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+
+/* ── START SCREEN ── */
+.dropzone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:background .15s;padding:32px 24px;text-align:center;overflow-y:auto}
+html:not(.touch) .dropzone{cursor:pointer}
+.drop-icon{width:76px;height:76px;border-radius:50%;background:var(--primary-light);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.drop-icon svg{width:38px;height:38px;color:var(--primary)}
+.drop-title{font-size:21px;font-weight:700;color:var(--text);line-height:1.4;max-width:440px}
+.drop-sub{font-size:14px;color:var(--text2);max-width:440px;line-height:1.7}
+.start-btns{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:100%;max-width:320px}
+.cam-btn{display:none;min-height:56px;padding:0 24px;background:var(--primary);color:#fff;border:none;border-radius:var(--radius);font-size:17px;font-weight:700;cursor:pointer;align-items:center;justify-content:center;gap:10px}
+.cam-btn svg{width:22px;height:22px}
+html.touch .cam-btn{display:flex}
+.browse-btn{min-height:48px;padding:0 24px;background:var(--primary);color:#fff;border:none;border-radius:var(--radius);font-size:15px;font-weight:600;cursor:pointer;transition:background .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.browse-btn:hover{background:var(--primary-h)}
+html.touch .browse-btn{background:var(--bg);color:var(--primary);border:1.5px solid var(--primary)}
+.drop-hint{font-size:12px;color:var(--text3);line-height:1.6;max-width:360px}
+html.touch .desk-only{display:none}
+html:not(.touch) .touch-only{display:none}
+
+/* ── PAGES ── */
+.pages-area{flex:1;display:none;flex-direction:column;overflow:hidden;min-height:0}
+.pages-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px 10px;border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.thumbs-title{font-size:14px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px}
+.count-badge{background:var(--primary);color:#fff;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600}
+.thumbs-actions{display:flex;gap:8px}
+.thumb-action-btn{min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text2);font-size:12px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px}
+.thumb-action-btn:hover{background:var(--bg3);color:var(--text)}
+.thumb-action-btn svg{width:12px;height:12px}
+.next-wrap{padding:12px 16px 0;flex-shrink:0}
+.next-btn{width:100%;min-height:52px;border:none;border-radius:var(--radius);background:var(--primary);color:#fff;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.next-btn:hover{background:var(--primary-h)}
+.next-btn svg{width:20px;height:20px}
+.pages-grid{flex:1;overflow-y:auto;padding:14px 16px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;align-content:start}
+.page-card{border:2px solid var(--border);border-radius:var(--radius);background:var(--bg);overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s,transform .15s}
+.page-card:hover{border-color:var(--primary)}
+.page-card.dragging{opacity:.4}
+.page-card.drag-over{border-color:var(--primary);background:var(--primary-light)}
+html:not(.touch) .page-card{cursor:grab}
+.page-thumb{position:relative;aspect-ratio:.75;background:var(--bg3);display:flex;align-items:center;justify-content:center;padding:8px}
+.page-thumb img{max-width:100%;max-height:100%;display:block;box-shadow:0 1px 4px rgba(0,0,0,.25);background:#fff}
+.page-num{position:absolute;top:6px;inset-inline-start:6px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:700;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:flex;align-items:center;justify-content:center}
+.page-flag{position:absolute;bottom:6px;inset-inline-start:6px;background:rgba(0,0,0,.65);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px}
+.page-label{display:none}
+.page-actions{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border)}
+.page-actions button{height:44px;border:0;background:var(--bg);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .1s}
+.page-actions button:hover{background:var(--bg3);color:var(--text)}
+.page-actions button:disabled{opacity:.3;cursor:default}
+.page-actions button.del{color:var(--danger)}
+.page-actions svg{width:17px;height:17px}
+
+.filter-hint{margin-top:8px;font-size:11px;color:var(--text3);line-height:1.5}
+
+/* ── EDITOR (full screen) ── */
+.scan-editor{position:fixed;inset:0;z-index:1500;background:#0f0f12;color:#fff;display:none;flex-direction:column}
+.scan-editor.open{display:flex}
+.ed-top{display:flex;align-items:center;gap:10px;padding:10px 16px 4px;min-height:48px}
+.ed-title{flex:1;font-size:15px;font-weight:700;line-height:1.4;color:#fff}
+.ed-count{flex:none;font-size:12px;font-weight:700;background:rgba(255,255,255,.16);padding:4px 10px;border-radius:20px}
+.ed-msg{padding:0 16px 8px;font-size:13px;line-height:1.5;color:#c7d2fe;min-height:28px}
+.ed-msg.bad{color:#fca5a5;font-weight:600}
+.ed-stage{position:relative;flex:1;min-height:0;overflow:hidden;direction:ltr;touch-action:none;-webkit-user-select:none;user-select:none}
+.ed-canvas{position:absolute;display:block;left:0;top:0}
+.ed-svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.ed-dot{position:absolute;left:0;top:0;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border:0;border-radius:50%;background:transparent;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}
+.ed-dot::after{content:'';position:absolute;left:13px;top:13px;width:22px;height:22px;border-radius:50%;box-sizing:border-box;border:3px solid #fff;background:rgba(99,102,241,.6);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.45)}
+.ed-dot:focus{outline:none}
+.ed-dot:focus-visible::after{box-shadow:0 0 0 4px #a5b4fc}
+.ed-dot.active{cursor:grabbing}
+.ed-dot.active::after{background:#6366f1}
+.ed-loupe{position:absolute;top:12px;left:12px;width:110px;height:110px;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 18px rgba(0,0,0,.55);background:#000;display:none;pointer-events:none}
+.ed-busy{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(15,15,18,.72);font-size:14px;color:#e4e4e7}
+.ed-busy.show{display:flex}
+.spinner{width:34px;height:34px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ed-bar{display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:#18181b}
+.ed-btn{flex:1;min-height:50px;border-radius:var(--radius);border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px}
+.ed-btn svg{width:18px;height:18px;flex-shrink:0}
+.ed-btn:hover:not(:disabled){background:rgba(255,255,255,.08)}
+.ed-btn.primary{background:var(--primary);border-color:var(--primary);flex:1.4}
+.ed-btn.primary:hover:not(:disabled){background:var(--primary-h)}
+.ed-btn:disabled{opacity:.45;cursor:default}
+body.ed-open{overflow:hidden}
+
+/* ── PANEL ── */
+.panel-section{padding:16px;border-bottom:1px solid var(--border)}
+.panel-section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:12px}
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+.field-label{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:6px;display:block}
+.field select,.field input[type="number"]{width:100%;height:36px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg2);color:var(--text);font-size:13px;outline:none;transition:border .15s;appearance:none}
+.field select:focus,.field input[type="number"]:focus{border-color:var(--primary)}
+.select-wrap{position:relative}
+.select-wrap::after{content:'';position:absolute;top:50%;inset-inline-end:10px;transform:translateY(-50%);width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--text3);pointer-events:none}
+.fit-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fit-btn{height:34px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg2);color:var(--text2);font-size:12px;cursor:pointer;transition:all .15s;text-align:center}
+.fit-btn:hover{border-color:var(--border2);color:var(--text)}
+.fit-btn.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary);font-weight:500}
+.margin-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.margin-field{display:flex;flex-direction:column;gap:4px}
+.margin-field label{font-size:11px;color:var(--text3)}
+.margin-field input{height:32px;padding:0 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg2);color:var(--text);font-size:12px;outline:none}
+.margin-field input:focus{border-color:var(--primary)}
+.info-box{background:var(--primary-light);border:1px solid var(--primary);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px;color:var(--primary);line-height:1.5;display:flex;gap:8px}
+.info-box svg{width:14px;height:14px;flex-shrink:0;margin-top:1px}
+
+/* ── PANEL FOOTER ── */
+.panel-footer{padding:16px;margin-top:auto;border-top:1px solid var(--border)}
+.file-count-bar{font-size:12px;color:var(--text2);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.file-count-num{font-weight:600;color:var(--text)}
+.convert-btn{width:100%;height:48px;background:var(--primary);color:#fff;border:none;border-radius:var(--radius);font-size:15px;font-weight:600;cursor:pointer;transition:background .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.convert-btn:hover:not(:disabled){background:var(--primary-h)}
+.convert-btn:disabled{opacity:.5;cursor:not-allowed}
+.convert-btn svg{width:18px;height:18px}
+.progress-wrap{display:none;margin-top:10px}
+.progress-bar{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:var(--primary);border-radius:2px;width:0;transition:width .2s}
+.progress-label{font-size:11px;color:var(--text3);margin-top:6px;text-align:center}
+
+/* ── GLOBAL DRAG OVERLAY ── */
+.drag-overlay{position:fixed;inset:0;background:rgba(99,102,241,.12);border:3px dashed var(--primary);border-radius:var(--radius-lg);z-index:1000;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;backdrop-filter:blur(2px)}
+.drag-overlay.show{display:flex}
+.drag-overlay-text{font-size:22px;font-weight:600;color:var(--primary)}
+
+/* ── TOAST ── */
+.toast-wrap{position:fixed;bottom:24px;inset-inline-start:50%;transform:translateX(-50%);z-index:2000;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+[dir="rtl"] .toast-wrap{transform:translateX(50%)}
+.toast{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:12px 18px;font-size:13px;font-weight:500;box-shadow:0 4px 16px rgba(0,0,0,.15);display:flex;align-items:center;gap:8px;pointer-events:all;animation:slideUp .2s ease}
+.toast.success{border-color:var(--success);color:var(--success);background:var(--success-light)}
+.toast.error{border-color:var(--danger);color:var(--danger);background:var(--danger-light)}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── RESPONSIVE ── */
+@media(max-width:700px){
+  .panel{width:100%;border-inline-start:none;border-top:1px solid var(--border);overflow-y:visible}
+  .workspace{flex-direction:column;height:auto;overflow:visible}
+  .content{height:70vh;flex:none}
+  .pages-grid{grid-template-columns:1fr;gap:10px;padding:12px}
+  .page-card{flex-direction:row;align-items:stretch}
+  .page-thumb{width:78px;flex:none;padding:6px}
+  .page-label{display:flex;align-items:center;flex:1;min-width:0;padding:0 12px;border-inline-start:1px solid var(--border);font-size:14px;font-weight:600;color:var(--text)}
+  .page-actions{flex:none;border-top:0;grid-template-columns:repeat(4,48px);justify-content:end;align-content:center}
+  .page-actions button{height:48px;width:48px}
+}
+
+/* dpdf-forms-nav-v1: "Forms" in the nav bar on wide screens; phones reach it through the tools menu and the homepage card */
+.nav-forms{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:var(--radius-sm,6px);color:var(--text,var(--tx));text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+.nav-forms:hover{background:var(--bg3)}
+@media(max-width:860px){.nav-forms{display:none}}
+/* dpdf-nav-fit-v1 */
+@media(max-width:430px){
+  .nav{padding:0 12px;gap:8px}
+  .nav-logo{font-size:0;gap:0}
+}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is the scanner free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Scan as many pages as you like, free, with no watermark and no sign-up."}},{"@type":"Question","name":"Do I need to install an app?","acceptedAnswer":{"@type":"Answer","text":"No. It works in your phone's browser and uses your normal camera."}},{"@type":"Question","name":"What if the corners are not found?","acceptedAnswer":{"@type":"Answer","text":"The dots appear just inside the corners of the photo. Drag each one to a corner of the paper; a magnifier helps you place it exactly."}},{"@type":"Question","name":"Are my files private?","acceptedAnswer":{"@type":"Answer","text":"Yes. Everything runs locally in your browser — your files are never uploaded to any server."}},{"@type":"Question","name":"How large are the pages in the PDF?","acceptedAnswer":{"@type":"Answer","text":"Each page is at most 3508 pixels on its long side — an A4 page at 300 dpi — sharp enough to print and small enough to send by email or WhatsApp."}}]}</script>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a class="nav-logo" href="./">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="dpdfLogoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366F1"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><g transform="translate(50 50) skewX(-7) translate(-50 -50)"><rect x="6" y="4" width="88" height="92" rx="22" fill="url(#dpdfLogoG)"/></g><path d="M24 22H50a28 28 0 0 1 0 56H24Z" fill="#fff"/></svg>
+    Doctor PDF
+  </a>
+
+  <div class="tools-dropdown">
+    <button class="nav-btn" id="toolsBtn" aria-expanded="false">
+      <svg viewBox="0 0 16 16" fill="none" width="14" height="14"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span id="T_tools">All Tools</span>
+      <svg viewBox="0 0 10 6" fill="none" width="10"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <div class="tools-menu" id="toolsMenu">
+      <a href="forms/"><span id="T_forms">Official Forms</span></a>
+      <a href="merge-pdf"><svg viewBox="0 0 16 16" fill="none"><path d="M3 13V8l5-5 5 5v5H3z" stroke="currentColor" stroke-width="1.2"/></svg><span id="T_merge">Merge PDF</span></a>
+      <a href="split-pdf"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2v12M3 8h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span id="T_split">Split PDF</span></a>
+      <a href="compress-pdf"><svg viewBox="0 0 16 16" fill="none"><path d="M8 3v10M5 10l3 3 3-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span id="T_compress">Compress PDF</span></a>
+      <a href="image-to-pdf"><svg viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.2"/><circle cx="6" cy="6" r="1.5" fill="currentColor"/><path d="M2 11l3-3 3 3 2-2 4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span id="T_img2pdf">Image to PDF</span></a>
+      <a href="scan-to-pdf" style="color:var(--primary)"><svg viewBox="0 0 16 16" fill="none"><path d="M2 5V3.5A1.5 1.5 0 013.5 2H5M11 2h1.5A1.5 1.5 0 0114 3.5V5M14 11v1.5a1.5 1.5 0 01-1.5 1.5H11M5 14H3.5A1.5 1.5 0 012 12.5V11" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M4.5 8h7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span id="T_scan2pdf">Scan to PDF</span></a>
+      <a href="pdf-to-image"><svg viewBox="0 0 16 16" fill="none"><path d="M3 2h7l3 3v9H3V2z" stroke="currentColor" stroke-width="1.2"/></svg><span id="T_pdf2img">PDF to Image</span></a>
+      <a href="rotate-pdf"><svg viewBox="0 0 16 16" fill="none"><path d="M4 4a6 6 0 110 8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M4 2v3H1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span id="T_rotate">Rotate PDF</span></a>
+      <a href="watermark-pdf"><svg viewBox="0 0 16 16" fill="none"><path d="M2 12L8 2l6 10H2z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span id="T_watermark">Watermark PDF</span></a>
+      <a href="protect-pdf"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2l5 2v4c0 3-5 6-5 6S3 11 3 8V4l5-2z" stroke="currentColor" stroke-width="1.2"/></svg><span id="T_protect">Protect PDF</span></a>
+      <a href="ocr"><span id="T_ocr">OCR</span></a>
+      <a href="pdf-to-word"><span id="T_pdf2word">PDF to Word</span></a>
+      <a href="pdf-to-excel"><span id="T_pdf2excel">PDF to Excel</span></a>
+      <a href="edit-pdf"><span id="T_editpdf">Edit PDF</span></a>
+      <a href="unlock-pdf"><span id="T_unlock">Unlock PDF</span></a>
+    </div>
+  </div>
+
+  <div class="nav-sep"></div>
+  <a class="nav-forms" href="forms/"><span id="T_formsNav">Forms</span></a>
+
+
+  <!-- Privacy badge -->
+  <div class="nav-privacy" title="All processing happens in your browser — files never leave your device.">
+    <svg viewBox="0 0 12 12" fill="none"><path d="M6 1l4 1.5v3C10 8.5 6 11 6 11S2 8.5 2 5.5v-3L6 1z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+    <span id="T_privacyBadge">100% Private</span>
+  </div>
+  <button class="nav-btn" id="themeBtn" title="Toggle theme">
+    <svg id="iconSun" viewBox="0 0 16 16" fill="none" width="14" height="14"><circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.5 3.5l1.5 1.5M11 11l1.5 1.5M3.5 12.5L5 11M11 5l1.5-1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <svg id="iconMoon" viewBox="0 0 16 16" fill="none" width="14" height="14" style="display:none"><path d="M13 9.5A5.5 5.5 0 016.5 3c0-.5.1-1 .2-1.5A6.5 6.5 0 1014 10c-.2 0-.5-.1-.7-.1.2.3.5.9.7 1.5z" stroke="currentColor" stroke-width="1.5"/></svg>
+  </button>
+
+  <button class="nav-btn" id="langBtn">
+    <svg viewBox="0 0 16 16" fill="none" width="14" height="14"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2"/><path d="M8 2c-2 2-2 10 0 12M2 8h12" stroke="currentColor" stroke-width="1.2"/></svg>
+    <span id="langLabel">AR</span>
+  </button>
+</nav>
+
+<!-- WORKSPACE -->
+<div class="workspace">
+  <!-- CONTENT -->
+  <div class="content" id="contentArea">
+    <!-- Start screen -->
+    <div class="dropzone" id="dropzone">
+      <div class="drop-icon">
+        <svg viewBox="0 0 36 36" fill="none"><path d="M3 10V6a3 3 0 013-3h4M26 3h4a3 3 0 013 3v4M33 26v4a3 3 0 01-3 3h-4M10 33H6a3 3 0 01-3-3v-4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="10" y="8" width="16" height="20" rx="2" stroke="currentColor" stroke-width="2"/><path d="M14 14h8M14 18h8M14 22h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </div>
+      <h1 class="drop-title" id="T_startTitle">Turn photos of paper into a clean PDF</h1>
+      <div class="drop-sub" id="T_startSub">Take a photo of each page. Doctor PDF finds the corners of the paper, straightens the page and cuts away what is around it. Everything happens on your device — nothing is uploaded.</div>
+      <div class="start-btns">
+        <button class="cam-btn" id="cameraBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.6" stroke="currentColor" stroke-width="1.9"/></svg>
+          <span id="T_cameraBtn">Scan a page</span>
+        </button>
+        <button class="browse-btn" id="galleryBtn" type="button">
+          <svg viewBox="0 0 16 16" fill="none" width="16" height="16"><rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.4"/><circle cx="5.5" cy="6.5" r="1.3" fill="currentColor"/><path d="M1.5 11.5l3.5-3 3 2.5 2-1.5 4.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          <span id="T_galleryBtn">Choose photos</span>
+        </button>
+      </div>
+      <div class="drop-hint desk-only" id="T_deskHint">or drop photos here. On a phone this page opens the camera.</div>
+      <div class="drop-hint touch-only" id="T_touchHint">The paper's corners are found for you. You can fix them before the page is added.</div>
+    </div>
+
+    <!-- Pages -->
+    <div class="pages-area" id="pagesArea">
+      <div class="pages-head">
+        <span class="thumbs-title"><span id="T_pagesLabel">Pages</span><span class="count-badge" id="pageCountBadge">0</span></span>
+        <div class="thumbs-actions">
+          <button class="thumb-action-btn touch-only" id="addPhotosBtn" type="button">
+            <svg viewBox="0 0 14 14" fill="none"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span id="T_addPhotos">Add photos</span>
+          </button>
+          <button class="thumb-action-btn" id="clearAllBtn" type="button" style="color:var(--danger)">
+            <svg viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span id="T_clearAll">Clear all</span>
+          </button>
+        </div>
+      </div>
+      <div class="next-wrap">
+        <button class="next-btn" id="nextPhotoBtn" type="button">
+          <svg class="desk-only" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <svg class="touch-only" viewBox="0 0 24 24" fill="none"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.6" stroke="currentColor" stroke-width="1.9"/></svg>
+          <span id="T_nextPhoto">Scan the next page</span>
+        </button>
+      </div>
+      <div class="pages-grid" id="pagesGrid"></div>
+    </div>
+  </div>
+
+  <!-- PANEL -->
+  <aside class="panel">
+    <div class="panel-section">
+      <div class="panel-section-title" id="T_filterLabel">Filter</div>
+      <div class="fit-btns">
+        <button class="fit-btn filter-btn active" data-filter="original" type="button" id="T_fOriginal">Original</button>
+        <button class="fit-btn filter-btn" data-filter="gray" type="button" id="T_fGray">Grayscale</button>
+        <button class="fit-btn filter-btn" data-filter="bw" type="button" id="T_fBw">Black &amp; white</button>
+      </div>
+      <div class="filter-hint" id="T_fHint">Colours as in the photo</div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-title" id="T_pageSetup">Page</div>
+      <div class="field">
+        <label class="field-label" for="pageSizeSelect" id="T_pageSizeLabel">Page size</label>
+        <div class="select-wrap">
+          <select id="pageSizeSelect">
+            <option value="A4">A4 (210 × 297 mm)</option>
+            <option value="Letter">Letter (8.5 × 11 in)</option>
+            <option value="fit" id="T_sizeFit">Same as the paper</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-title" id="T_outputLabel">Output</div>
+      <div class="field">
+        <label class="field-label" for="filenameInput" id="T_filenameLabel">File name</label>
+        <input type="text" id="filenameInput" value="scan" style="width:100%;height:40px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg2);color:var(--text);font-size:14px;outline:none" placeholder="filename">
+      </div>
+      <div class="info-box">
+        <svg viewBox="0 0 14 14" fill="none" width="14" height="14" style="flex-shrink:0;margin-top:1px"><circle cx="7" cy="7" r="6" stroke="currentColor" stroke-width="1.2"/><path d="M7 6v4M7 4.5v.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        <span id="T_privacyNote">Your photos never leave your device. Finding the corners, straightening and the PDF all happen in your browser.</span>
+      </div>
+    </div>
+
+    <div class="panel-footer">
+      <div class="file-count-bar">
+        <span id="T_readyLabel">Ready</span>
+        <span><span id="totalCount" class="file-count-num">0</span> <span id="T_pagesWord">pages</span></span>
+      </div>
+      <button class="convert-btn" id="convertBtn" type="button" disabled>
+        <svg viewBox="0 0 18 18" fill="none" width="18" height="18"><path d="M9 1v12M5 9l4 4 4-4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M2 15h14" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span id="T_convertBtn">Make PDF</span>
+      </button>
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-label" id="progressLabel"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Corner editor (full screen) -->
+<div class="scan-editor" id="scanEditor" role="dialog" aria-modal="true" aria-labelledby="T_edTitle">
+  <div class="ed-top">
+    <div class="ed-title" id="T_edTitle">Drag the dots to the corners of the paper</div>
+    <span class="ed-count" id="edCount" dir="ltr"></span>
+  </div>
+  <div class="ed-msg" id="edMsg" aria-live="polite"></div>
+  <div class="ed-stage" id="edStage">
+    <canvas class="ed-canvas" id="edCanvas"></canvas>
+    <svg class="ed-svg" id="edSvg"><path id="edShade" fill="rgba(0,0,0,.5)" fill-rule="evenodd" d=""/><polygon id="edPoly" fill="none" stroke="#818cf8" stroke-width="2.5" stroke-linejoin="round" points=""/></svg>
+    <button class="ed-dot" type="button" data-i="0" aria-label="Top-left corner"></button>
+    <button class="ed-dot" type="button" data-i="1" aria-label="Top-right corner"></button>
+    <button class="ed-dot" type="button" data-i="2" aria-label="Bottom-right corner"></button>
+    <button class="ed-dot" type="button" data-i="3" aria-label="Bottom-left corner"></button>
+    <canvas class="ed-loupe" id="edLoupe" width="110" height="110" aria-hidden="true"></canvas>
+    <div class="ed-busy" id="edBusy"><div class="spinner"></div><div id="edBusyText"></div></div>
+  </div>
+  <div class="ed-bar">
+    <button class="ed-btn" id="edSkip" type="button"><span id="T_edSkip">Skip</span></button>
+    <button class="ed-btn" id="edRotate" type="button">
+      <svg viewBox="0 0 18 18" fill="none"><path d="M14.5 9a5.5 5.5 0 11-1.6-3.9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M13.5 1.8v3.6H9.9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span id="T_edRotate">Rotate</span>
+    </button>
+    <button class="ed-btn primary" id="edApply" type="button">
+      <svg viewBox="0 0 18 18" fill="none"><path d="M3 9.5l4 4 8-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span id="T_edApply">Apply</span>
+    </button>
+  </div>
+</div>
+
+<!-- Global drag overlay -->
+<div class="drag-overlay" id="dragOverlay">
+  <svg viewBox="0 0 48 48" fill="none" width="56" height="56"><rect x="2" y="2" width="44" height="44" rx="10" stroke="#6366f1" stroke-width="2.5"/><path d="M24 12v16M16 20l8-8 8 8" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round"/><path d="M16 36h16" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round"/></svg>
+  <div class="drag-overlay-text" id="T_dropHere">Drop photos here</div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- Hidden file inputs: the camera (one photo) and the device's photos (many) -->
+<input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="galleryInput" accept="image/*,.jpg,.jpeg,.jfif,.png,.webp,.gif,.bmp,.avif,.tif,.tiff,.jxl" multiple style="display:none">
+
+<script>
+// Cloudflare Analytics
+(function(){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token":"e55edcf19fc84aa49ad61fd80da69995"}');document.body.appendChild(s)})();
+</script>
+
+<script src="/js/img-codecs.js?v=20260915b"></script>
+<script src="/js/doc-scan.js?v=20261205a"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
+
+<script>
+// ══════════════════════════════════════════
+// TRANSLATIONS
+// ══════════════════════════════════════════
+const LANGS = {
+  en: {
+    T_tools:'All Tools', T_forms:'Official Forms', T_formsNav:'Forms', T_merge:'Merge PDF', T_split:'Split PDF', T_compress:'Compress PDF',
+    T_img2pdf:'Image to PDF', T_scan2pdf:'Scan to PDF', T_pdf2img:'PDF to Image', T_rotate:'Rotate PDF',
+    T_watermark:'Watermark PDF', T_protect:'Protect PDF', T_ocr:'OCR', T_pdf2word:'PDF to Word', T_pdf2excel:'PDF to Excel',
+    T_editpdf:'Edit PDF', T_unlock:'Unlock PDF', T_privacyBadge:'100% Private',
+    T_startTitle:'Turn photos of paper into a clean PDF',
+    T_startSub:'Take a photo of each page. Doctor PDF finds the corners of the paper, straightens the page and cuts away what is around it. Everything happens on your device — nothing is uploaded.',
+    T_cameraBtn:'Scan a page', T_galleryBtn:'Choose photos',
+    T_deskHint:'or drop photos here. On a phone this page opens the camera.',
+    T_touchHint:'The paper\'s corners are found for you. You can fix them before the page is added.',
+    T_pagesLabel:'Pages', T_addPhotos:'Add photos', T_clearAll:'Clear all', T_clearAgain:'Tap again to clear',
+    T_nextPhoto:'Scan the next page', T_nextPhotoDesk:'Add more photos',
+    T_filterLabel:'Filter', T_fOriginal:'Original', T_fGray:'Grayscale', T_fBw:'Black & white',
+    T_fHint:'Colours as in the photo', T_fHint_original:'Colours as in the photo',
+    T_fHint_gray:'Shades of gray, no colour',
+    T_fHint_bw:'Shadows removed: white paper, black writing',
+    T_pageSetup:'Page', T_pageSizeLabel:'Page size', T_sizeFit:'Same as the paper',
+    T_outputLabel:'Output', T_filenameLabel:'File name',
+    T_privacyNote:'Your photos never leave your device. Finding the corners, straightening and the PDF all happen in your browser.',
+    T_readyLabel:'Ready', T_pagesWord:'pages', T_convertBtn:'Make PDF',
+    T_edTitle:'Drag the dots to the corners of the paper',
+    T_edSkip:'Skip', T_edCancel:'Cancel', T_edRotate:'Rotate', T_edApply:'Apply',
+    T_edFound:'The corners were found — move a dot if it is off.',
+    T_edNotFound:'The paper\'s edges were not found — drag each dot to a corner of the paper.',
+    T_edEditing:'Move the dots, then press Apply.',
+    T_edBad:'The shape is crossed or bent inward — put each dot on a corner of the paper.',
+    T_edReading:'Reading the photo…', T_edWorking:'Straightening the page…',
+    T_dotTL:'Top-left corner', T_dotTR:'Top-right corner', T_dotBR:'Bottom-right corner', T_dotBL:'Bottom-left corner',
+    T_edit:'Edit corners', T_up:'Move up', T_down:'Move down', T_remove:'Remove', T_pageWord:'Page', T_asPhoto:'As photo',
+    T_dropHere:'Drop photos here',
+    T_processing:'Page', T_finishing:'Finishing…',
+    T_done:'PDF created!',
+    T_errNoPages:'Scan or add at least one page.',
+    T_errHeic:'HEIC photos are not supported yet — export them as JPG from your phone first.',
+    T_errRead:'Could not read this photo:',
+    T_errLib:'The PDF library did not load. Check your connection and reload the page.',
+    T_errWarp:'Could not straighten this page. Try moving the dots.',
+    langLabel:'AR',
+    A_h2:'What is an online document scanner?',
+    A_p1:'A document scanner turns a photo of a sheet of paper into a clean page: it finds the four corners of the paper, straightens the page as if it had been photographed from straight above, and cuts away the table, the floor or the fingers around it. The scanned pages are then saved together as one PDF that is easy to send, print and keep.',
+    A_p2:'Doctor PDF does this in your browser with your phone\'s own camera. There is no app to install and no account, and your photos never leave your device — which matters, because the papers people scan are usually IDs, contracts and certificates.',
+    A_useH:'When do you need a scanner?',
+    A_u1:'Sending a signed contract or form as a PDF from your phone.',
+    A_u2:'Scanning an ID card, passport or certificate for an online application.',
+    A_u3:'Keeping receipts and invoices together in one tidy file.',
+    A_u4:'Turning handwritten notes or homework pages into a PDF.',
+    A_u5:'Copying a page of a book or a letter when there is no scanner machine nearby.',
+    A_howH:'How Doctor PDF scans privately',
+    A_hp1:'Finding the corners, straightening the page and building the PDF all happen inside your browser. Nothing is uploaded to any server, so photos of personal papers stay on your device.',
+    A_hp2:'If the corners are not found — for example when the paper fills the whole photo — the dots appear just inside the corners of the photo and you drag them into place. A magnifier shows the corner under your finger while you drag.',
+    W_h2:'Why choose Doctor PDF?',
+    W_lead:'Tired of ads, file limits, and uploading your documents to a stranger\'s server? Doctor PDF is built differently:',
+    W1:'No annoying ads — ever', W2:'No limits on file size or number of tasks', W3:'100% private — files never leave your device',
+    W4:'Completely free — no sign-up required', W5:'Instant — runs right in your browser',
+    F_h2:'How to scan documents to PDF online',
+    F_s1:'Open Scan to PDF on your phone and tap Scan a page — your camera opens. On a computer, choose photos you already have.',
+    F_s2:'Check the four dots on the corners of the paper, drag any dot that is off, then tap Apply.',
+    F_s3:'Scan the next page, put the pages in order if needed and pick a filter: original, grayscale or black & white.',
+    F_s4:'Tap Make PDF — the file downloads at once and your photos stay on your device.',
+    F_faqH:'Frequently asked questions',
+    F_q1:'Is the scanner free?', F_a1:'Yes. Scan as many pages as you like, free, with no watermark and no sign-up.',
+    F_q2:'Do I need to install an app?', F_a2:'No. It works in your phone\'s browser and uses your normal camera.',
+    F_q3:'What if the corners are not found?', F_a3:'The dots appear just inside the corners of the photo. Drag each one to a corner of the paper; a magnifier helps you place it exactly.',
+    F_q4:'Are my files private?', F_a4:'Yes. Everything runs locally in your browser — your files are never uploaded to any server.',
+    F_q5:'How large are the pages in the PDF?', F_a5:'Each page is at most 3508 pixels on its long side — an A4 page at 300 dpi — sharp enough to print and small enough to send by email or WhatsApp.'
+  },
+  ar: {
+    T_tools:'كل الأدوات', T_forms:'النماذج الرسمية', T_formsNav:'النماذج', T_merge:'دمج PDF', T_split:'تقسيم PDF', T_compress:'ضغط PDF',
+    T_img2pdf:'صورة إلى PDF', T_scan2pdf:'سكانر PDF', T_pdf2img:'PDF إلى صورة', T_rotate:'تدوير PDF',
+    T_watermark:'علامة مائية', T_protect:'حماية PDF', T_ocr:'OCR', T_pdf2word:'PDF إلى Word', T_pdf2excel:'PDF إلى Excel',
+    T_editpdf:'تعديل PDF', T_unlock:'فك قفل PDF', T_privacyBadge:'خصوصية 100%',
+    T_startTitle:'حوّل صور الورق إلى ملف PDF نظيف',
+    T_startSub:'صوّر كل صفحة، ويحدد Doctor PDF أركان الورقة ويفرد الصفحة ويقص ما حولها. كل شيء يتم على جهازك — لا يُرفع أي شيء.',
+    T_cameraBtn:'صوّر ورقة', T_galleryBtn:'اختر صوراً من الجهاز',
+    T_deskHint:'أو أفلت الصور هنا. وعلى الهاتف تفتح هذه الصفحة الكاميرا.',
+    T_touchHint:'تُحدَّد أركان الورقة تلقائياً، ويمكنك تعديلها قبل إضافة الصفحة.',
+    T_pagesLabel:'الصفحات', T_addPhotos:'إضافة صور', T_clearAll:'مسح الكل', T_clearAgain:'اضغط مرة أخرى للمسح',
+    T_nextPhoto:'صوّر الصفحة التالية', T_nextPhotoDesk:'إضافة صور أخرى',
+    T_filterLabel:'الفلتر', T_fOriginal:'الأصلي', T_fGray:'رمادي', T_fBw:'أبيض وأسود',
+    T_fHint:'الألوان كما في الصورة', T_fHint_original:'الألوان كما في الصورة',
+    T_fHint_gray:'درجات الرمادي بدون ألوان',
+    T_fHint_bw:'يزيل الظلال: ورقة بيضاء وكتابة سوداء',
+    T_pageSetup:'الصفحة', T_pageSizeLabel:'حجم الصفحة', T_sizeFit:'نفس مقاس الورقة',
+    T_outputLabel:'الملف الناتج', T_filenameLabel:'اسم الملف',
+    T_privacyNote:'صورك لا تغادر جهازك. تحديد الأركان وفرد الصفحة وإنشاء PDF كلها تتم داخل متصفحك.',
+    T_readyLabel:'جاهز', T_pagesWord:'صفحات', T_convertBtn:'إنشاء PDF',
+    T_edTitle:'اسحب النقاط إلى أركان الورقة',
+    T_edSkip:'تخطي', T_edCancel:'إلغاء', T_edRotate:'تدوير', T_edApply:'تطبيق',
+    T_edFound:'تم تحديد الأركان — حرّك أي نقطة في غير مكانها.',
+    T_edNotFound:'لم نجد حواف الورقة — اسحب كل نقطة إلى ركن من أركان الورقة.',
+    T_edEditing:'حرّك النقاط، ثم اضغط تطبيق.',
+    T_edBad:'الشكل متقاطع أو منحنٍ للداخل — ضع كل نقطة على ركن من أركان الورقة.',
+    T_edReading:'جارٍ قراءة الصورة…', T_edWorking:'جارٍ فرد الصفحة…',
+    T_dotTL:'الركن العلوي الأيسر', T_dotTR:'الركن العلوي الأيمن', T_dotBR:'الركن السفلي الأيمن', T_dotBL:'الركن السفلي الأيسر',
+    T_edit:'تعديل الأركان', T_up:'تحريك لأعلى', T_down:'تحريك لأسفل', T_remove:'حذف', T_pageWord:'صفحة', T_asPhoto:'كما هي',
+    T_dropHere:'أفلت الصور هنا',
+    T_processing:'صفحة', T_finishing:'جارٍ الإنهاء…',
+    T_done:'تم إنشاء ملف PDF!',
+    T_errNoPages:'صوّر أو أضف صفحة واحدة على الأقل.',
+    T_errHeic:'صور HEIC غير مدعومة حالياً — صدّرها من الهاتف بصيغة JPG أولاً.',
+    T_errRead:'تعذّرت قراءة الصورة:',
+    T_errLib:'لم تُحمَّل مكتبة PDF. تحقق من الاتصال ثم أعد تحميل الصفحة.',
+    T_errWarp:'تعذّر فرد هذه الصفحة. جرّب تحريك النقاط.',
+    langLabel:'EN',
+    A_h2:'ما هو السكانر الأونلاين للمستندات؟',
+    A_p1:'السكانر يحوّل صورة ورقة إلى صفحة نظيفة: يحدد أركان الورقة الأربعة، ويفرد الصفحة كأنها مصوّرة من فوقها مباشرة، ويقص الطاولة أو الأرضية أو الأصابع من حولها. ثم تُحفظ الصفحات الممسوحة معاً في ملف PDF واحد سهل الإرسال والطباعة والحفظ.',
+    A_p2:'يقوم Doctor PDF بذلك داخل متصفحك وبكاميرا هاتفك نفسها، بدون تطبيق تثبّته وبدون حساب، وصورك لا تغادر جهازك أبداً — وهذا مهم لأن الأوراق التي يمسحها الناس غالباً بطاقات وعقود وشهادات.',
+    A_useH:'متى تحتاج إلى سكانر؟',
+    A_u1:'إرسال عقد أو نموذج موقّع كملف PDF من هاتفك.',
+    A_u2:'مسح بطاقة هوية أو جواز سفر أو شهادة لتقديم طلب أونلاين.',
+    A_u3:'حفظ الإيصالات والفواتير معاً في ملف واحد مرتب.',
+    A_u4:'تحويل الملاحظات المكتوبة بخط اليد أو صفحات الواجب إلى PDF.',
+    A_u5:'نسخ صفحة من كتاب أو خطاب عندما لا يوجد جهاز سكانر قريب.',
+    A_howH:'كيف يمسح Doctor PDF مستنداتك بخصوصية تامة',
+    A_hp1:'تحديد الأركان وفرد الصفحة وإنشاء ملف PDF كلها تتم داخل متصفحك. لا يُرفع أي شيء إلى أي خادم، فتبقى صور أوراقك الشخصية على جهازك.',
+    A_hp2:'إذا لم تُحدَّد الأركان — مثلاً عندما تملأ الورقة الصورة كلها — تظهر النقاط داخل أركان الصورة وتسحبها أنت إلى مكانها، وتُظهر عدسة مكبّرة الركن الذي تحت إصبعك أثناء السحب.',
+    W_h2:'ليه تختار Doctor PDF؟',
+    W_lead:'زهقت من الإعلانات، وحدود الملفات، ورفع مستنداتك لخادم مجهول؟ Doctor PDF مختلف:',
+    W1:'بدون إعلانات مزعجة — نهائياً', W2:'بدون حدود على حجم الملف أو عدد العمليات', W3:'خصوصية 100% — ملفاتك لا تغادر جهازك',
+    W4:'مجاني تماماً — بدون أي تسجيل', W5:'فوري — يعمل مباشرة في متصفحك',
+    F_h2:'كيفية مسح المستندات ضوئياً إلى PDF أونلاين',
+    F_s1:'افتح سكانر PDF على هاتفك واضغط «صوّر ورقة» فتفتح الكاميرا. وعلى الكمبيوتر اختر صوراً موجودة لديك.',
+    F_s2:'راجع النقاط الأربع على أركان الورقة، واسحب أي نقطة في غير مكانها، ثم اضغط تطبيق.',
+    F_s3:'صوّر الصفحة التالية، ورتّب الصفحات إن لزم، واختر الفلتر: الأصلي أو رمادي أو أبيض وأسود.',
+    F_s4:'اضغط «إنشاء PDF» — ينزل الملف فوراً وتبقى صورك على جهازك.',
+    F_faqH:'الأسئلة الشائعة',
+    F_q1:'هل السكانر مجاني؟', F_a1:'نعم. امسح أي عدد من الصفحات مجاناً، بدون علامة مائية وبدون تسجيل.',
+    F_q2:'هل أحتاج إلى تثبيت تطبيق؟', F_a2:'لا. يعمل في متصفح هاتفك ويستخدم الكاميرا العادية.',
+    F_q3:'ماذا لو لم تُحدَّد الأركان؟', F_a3:'تظهر النقاط داخل أركان الصورة. اسحب كل نقطة إلى ركن من أركان الورقة، وتساعدك العدسة المكبّرة على وضعها بدقة.',
+    F_q4:'هل ملفاتي خاصة؟', F_a4:'نعم. كل شيء يتم داخل متصفحك — ملفاتك لا تُرفع أبداً إلى أي خادم.',
+    F_q5:'ما حجم الصفحات في ملف PDF؟', F_a5:'كل صفحة لا تزيد عن 3508 بكسل في ضلعها الطويل — مقاس صفحة A4 بدقة 300 نقطة في البوصة — واضحة للطباعة وصغيرة بما يكفي للإرسال بالبريد أو واتساب.'
+  }
+};
+
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+const TOUCH = window.matchMedia ? matchMedia('(pointer:coarse)').matches : false;
+const MAX_SIDE = (window.DpdfScan && DpdfScan.MAX_SIDE) || 3508;
+const CAP_AREA = 16e6, CAP_SIDE = 6000;   /* a photo bigger than this is shrunk first (phone browsers refuse bigger canvases) */
+const JPEG_Q = 0.9;
+let currentLang = localStorage.getItem('dpdf_lang') || 'en';
+let pages = [];           // [{id, file, rot, quad, skipped, blob, w, h, thumb, previews, detected, moved}]
+let filterMode = 'original';
+let dragSrc = null;
+const queue = [];         // photos waiting for the editor: [{file, source}]
+let batch = { n: 0, i: 0 };
+let ed = null;            // the photo open in the editor
+
+// ══════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════
+function boot() {
+  document.documentElement.classList.toggle('touch', TOUCH);
+  applyLang(currentLang);
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark', false);
+  document.getElementById('filenameInput').value = 'scan-' + todayStr();
+  bindEvents();
+  updateUI();
+}
+function todayStr() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+// ══════════════════════════════════════════
+// LANG + THEME
+// ══════════════════════════════════════════
+function applyLang(lang) {
+  currentLang = lang;
+  const t = LANGS[lang];
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  Object.keys(t).forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t[id];
+  });
+  document.getElementById('filenameInput').placeholder = lang === 'ar' ? 'اسم الملف' : 'filename';
+  ['T_dotTL', 'T_dotTR', 'T_dotBR', 'T_dotBL'].forEach((k, i) => {
+    const d = document.querySelector('.ed-dot[data-i="' + i + '"]');
+    if (d) d.setAttribute('aria-label', tr(k));
+  });
+  setLabels();
+}
+function tr(key) { return (LANGS[currentLang] || LANGS.en)[key] || LANGS.en[key] || key; }
+function setLabels() {
+  document.getElementById('T_nextPhoto').textContent = tr(TOUCH ? 'T_nextPhoto' : 'T_nextPhotoDesk');
+  document.getElementById('T_fHint').textContent = tr('T_fHint_' + filterMode);
+  document.getElementById('T_edSkip').textContent = tr(ed && ed.editId ? 'T_edCancel' : 'T_edSkip');
+}
+function applyTheme(dark, save) {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : '');
+  document.getElementById('iconSun').style.display = dark ? 'none' : '';
+  document.getElementById('iconMoon').style.display = dark ? '' : 'none';
+  if (save !== false) localStorage.setItem('dpdf_dark', dark ? '1' : '0');
+}
+
+// ══════════════════════════════════════════
+// EVENTS
+// ══════════════════════════════════════════
+function bindEvents() {
+  document.getElementById('themeBtn').onclick = () => applyTheme(document.documentElement.getAttribute('data-theme') !== 'dark');
+  document.getElementById('langBtn').onclick = () => {
+    const next = currentLang === 'en' ? 'ar' : 'en';
+    localStorage.setItem('dpdf_lang', next);
+    applyLang(next);
+  };
+  document.getElementById('toolsBtn').onclick = (e) => {
+    e.stopPropagation();
+    const m = document.getElementById('toolsMenu');
+    m.classList.toggle('open');
+    document.getElementById('toolsBtn').setAttribute('aria-expanded', m.classList.contains('open'));
+  };
+  document.addEventListener('click', () => document.getElementById('toolsMenu').classList.remove('open'));
+
+  const cam = document.getElementById('cameraInput'), gal = document.getElementById('galleryInput');
+  document.getElementById('cameraBtn').onclick = (e) => { e.stopPropagation(); cam.click(); };
+  document.getElementById('galleryBtn').onclick = (e) => { e.stopPropagation(); gal.click(); };
+  document.getElementById('addPhotosBtn').onclick = () => gal.click();
+  document.getElementById('nextPhotoBtn').onclick = () => (TOUCH ? cam : gal).click();
+  cam.onchange = (e) => { enqueue(Array.from(e.target.files || []), 'camera'); cam.value = ''; };
+  gal.onchange = (e) => { enqueue(Array.from(e.target.files || []), 'gallery'); gal.value = ''; };
+  document.getElementById('dropzone').onclick = (e) => { if (!TOUCH && !e.target.closest('button')) gal.click(); };
+
+  document.getElementById('clearAllBtn').onclick = clearAll;
+  document.getElementById('convertBtn').onclick = convertToPDF;
+  document.querySelectorAll('.filter-btn').forEach(btn => { btn.onclick = () => setFilter(btn.dataset.filter); });
+
+  // editor
+  document.getElementById('edApply').onclick = edApply;
+  document.getElementById('edSkip').onclick = edSkip;
+  document.getElementById('edRotate').onclick = edRotate;
+  document.querySelectorAll('.ed-dot').forEach(d => {
+    d.addEventListener('pointerdown', edDown);
+    d.addEventListener('pointermove', edMove);
+    d.addEventListener('pointerup', edUp);
+    d.addEventListener('pointercancel', edUp);
+    d.addEventListener('lostpointercapture', edUp);
+    d.addEventListener('keydown', edKey);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && ed && !ed.busy) { e.preventDefault(); edSkip(); }
+  });
+  window.addEventListener('resize', () => { if (ed && ed.canvas) edLayout(); });
+
+  // drag & drop photos onto the page
+  document.addEventListener('dragenter', (e) => {
+    if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) document.getElementById('dragOverlay').classList.add('show');
+  });
+  document.addEventListener('dragleave', (e) => {
+    if (!e.relatedTarget || e.relatedTarget === document.documentElement) document.getElementById('dragOverlay').classList.remove('show');
+  });
+  document.addEventListener('dragover', (e) => e.preventDefault());
+  document.addEventListener('drop', (e) => {
+    e.preventDefault();
+    document.getElementById('dragOverlay').classList.remove('show');
+    const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []).filter(f => DpdfImg.isImageFile(f));
+    if (files.length) enqueue(files, 'gallery');
+  });
+}
+
+// ══════════════════════════════════════════
+// PHOTOS IN
+// ══════════════════════════════════════════
+function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+function freeCanvas(c) { if (c && c.getContext) { c.width = 1; c.height = 1; } }
+/* JPEG bytes. toDataURL, not toBlob: Chrome may hold a toBlob back for up to a second waiting for idle time (measured 1.03 s vs 38 ms) */
+function jpegBytes(c, q) {
+  const url = c.toDataURL('image/jpeg', q), i = url.indexOf(',');
+  if (url.slice(0, i).indexOf('image/jpeg') < 0) throw new Error('encode failed');
+  const bin = atob(url.slice(i + 1)), out = new Uint8Array(bin.length);
+  for (let k = 0; k < bin.length; k++) out[k] = bin.charCodeAt(k);
+  return out;
+}
+
+/* the photo, upright (EXIF), as a canvas no bigger than CAP_AREA */
+async function loadPhoto(file) {
+  let src = null, w = 0, h = 0, done = null;
+  if (window.createImageBitmap) {
+    try {
+      const bm = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      src = bm; w = bm.width; h = bm.height; done = () => { if (bm.close) bm.close(); };
+    } catch (e) { src = null; }
+  }
+  if (!src) {
+    const list = await DpdfImg.decode(file);   /* TIFF, JPEG XL, SVG …; HEIC rejects with HEIC_UNSUPPORTED */
+    const c = list[0].canvas;
+    src = c; w = c.width; h = c.height; done = () => {};
+  }
+  if (!w || !h) throw new Error('empty image');
+  const k = Math.min(1, CAP_SIDE / Math.max(w, h), Math.sqrt(CAP_AREA / (w * h)));
+  if (k >= 1 && src.getContext) return src;
+  const out = canvasOf(w * k, h * k), g = out.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(src, 0, 0, out.width, out.height);
+  done();
+  if (src.getContext) freeCanvas(src);
+  return out;
+}
+
+function enqueue(files, source) {
+  const valid = files.filter(f => DpdfImg.isImageFile(f));
+  if (!valid.length) return;
+  if (!ed) batch = { n: 0, i: 0 };
+  valid.forEach(f => queue.push({ file: f, source }));
+  batch.n += valid.length;
+  if (!ed) openNext();
+  else edCountText();
+}
+
+// ══════════════════════════════════════════
+// EDITOR
+// ══════════════════════════════════════════
+const EL = id => document.getElementById(id);
+
+function edShow() {
+  EL('scanEditor').classList.add('open');
+  document.body.classList.add('ed-open');
+}
+function edHide() {
+  EL('scanEditor').classList.remove('open');
+  document.body.classList.remove('ed-open');
+  EL('edLoupe').style.display = 'none';
+}
+function edBusy(on, text) {
+  if (ed) ed.busy = on;
+  EL('edBusy').classList.toggle('show', !!on);
+  EL('edBusyText').textContent = on ? (text || '') : '';
+  ['edApply', 'edSkip', 'edRotate'].forEach(id => { EL(id).disabled = !!on; });
+}
+function edCountText() {
+  const c = EL('edCount');
+  if (ed && !ed.editId && batch.n > 1) { c.textContent = batch.i + ' / ' + batch.n; c.style.display = ''; }
+  else { c.textContent = ''; c.style.display = 'none'; }
+}
+function edMessage(key, bad) {
+  const m = EL('edMsg');
+  m.textContent = key ? tr(key) : '';
+  m.classList.toggle('bad', !!bad);
+}
+
+async function openNext() {
+  if (!queue.length) { edClose(); return; }
+  const item = queue.shift();
+  batch.i++;
+  ed = { file: item.file, source: item.source, editId: null, canvas: null, W: 0, H: 0, quad: null, rot: 0, detected: false, moved: false, busy: true };
+  setLabels();
+  edShow();
+  edCountText();
+  edMessage('');
+  edClear();
+  edBusy(true, tr('T_edReading'));
+  let canvas;
+  try { canvas = await loadPhoto(item.file); }
+  catch (e) {
+    console.error('Read error for', item.file.name, e);
+    showToast(e && e.message === 'HEIC_UNSUPPORTED' ? tr('T_errHeic') : (tr('T_errRead') + ' ' + item.file.name), 'error');
+    ed = null;
+    return openNext();
+  }
+  let det = null;
+  try { det = DpdfScan.detect(canvas); } catch (e) { console.error(e); }
+  ed.canvas = canvas; ed.W = canvas.width; ed.H = canvas.height;
+  ed.quad = det ? det.quad : DpdfScan.defaultQuad(ed.W, ed.H);
+  ed.detected = !!(det && det.found);
+  edLayout();
+  edBusy(false);
+  edMessage(ed.detected ? 'T_edFound' : 'T_edNotFound');
+  focusFirstDot();
+}
+
+async function openEdit(id) {
+  const page = pages.find(p => p.id === id);
+  if (!page || ed) return;
+  batch = { n: 0, i: 0 };
+  ed = { file: page.file, source: 'edit', editId: id, canvas: null, W: 0, H: 0, quad: null, rot: page.rot, detected: page.detected, moved: false, busy: true };
+  setLabels();
+  edShow();
+  edCountText();
+  edMessage('');
+  edClear();
+  edBusy(true, tr('T_edReading'));
+  let canvas;
+  try {
+    canvas = await loadPhoto(page.file);
+    for (let r = 0; r < page.rot; r++) { const t = DpdfScan.rotate90(canvas); freeCanvas(canvas); canvas = t; }
+  } catch (e) {
+    console.error(e);
+    showToast(tr('T_errRead') + ' ' + (page.file.name || ''), 'error');
+    ed = null; edHide(); return;
+  }
+  ed.canvas = canvas; ed.W = canvas.width; ed.H = canvas.height;
+  ed.quad = page.quad.map(p => ({ x: p.x, y: p.y }));
+  edLayout();
+  edBusy(false);
+  edMessage('T_edEditing');
+  focusFirstDot();
+}
+
+function edClose() {
+  if (ed && ed.canvas) freeCanvas(ed.canvas);
+  ed = null;
+  batch = { n: 0, i: 0 };
+  edHide();
+  setLabels();
+}
+function edClear() {
+  const c = EL('edCanvas'); c.width = 1; c.height = 1; c.style.width = '0px'; c.style.height = '0px';
+  EL('edPoly').setAttribute('points', '');
+  EL('edShade').setAttribute('d', '');
+  document.querySelectorAll('.ed-dot').forEach(d => { d.style.display = 'none'; });
+}
+function focusFirstDot() {
+  if (TOUCH) return;
+  const d = document.querySelector('.ed-dot[data-i="0"]');
+  if (d) d.focus({ preventScroll: true });
+}
+
+/* fit the photo in the stage; ed.s = screen px per photo px, ed.ox/oy = where the photo starts */
+function edLayout() {
+  if (!ed || !ed.canvas) return;
+  const st = EL('edStage'), pad = 28;
+  const sw = st.clientWidth, sh = st.clientHeight;
+  const s = Math.max(0.01, Math.min((sw - 2 * pad) / ed.W, (sh - 2 * pad) / ed.H));
+  ed.s = s; ed.dw = ed.W * s; ed.dh = ed.H * s;
+  ed.ox = (sw - ed.dw) / 2; ed.oy = (sh - ed.dh) / 2;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const c = EL('edCanvas');
+  const k = Math.min(1, 2048 / Math.max(ed.dw * dpr, ed.dh * dpr));
+  c.width = Math.max(1, Math.round(ed.dw * dpr * k)); c.height = Math.max(1, Math.round(ed.dh * dpr * k));
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.drawImage(ed.canvas, 0, 0, c.width, c.height);
+  c.style.width = ed.dw + 'px'; c.style.height = ed.dh + 'px';
+  c.style.left = ed.ox + 'px'; c.style.top = ed.oy + 'px';
+  document.querySelectorAll('.ed-dot').forEach(d => { d.style.display = ''; });
+  edRender();
+}
+function scr(p) { return { x: ed.ox + p.x * ed.s, y: ed.oy + p.y * ed.s }; }
+function edRender() {
+  if (!ed || !ed.quad) return;
+  const pts = ed.quad.map(scr);
+  const poly = pts.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
+  const ok = DpdfScan.isConvex(ed.quad);
+  EL('edPoly').setAttribute('points', poly);
+  EL('edPoly').setAttribute('stroke', ok ? '#818cf8' : '#ef4444');
+  EL('edPoly').setAttribute('stroke-dasharray', ok ? '' : '7 5');
+  const r = [ed.ox, ed.oy, ed.ox + ed.dw, ed.oy + ed.dh].map(v => v.toFixed(1));
+  EL('edShade').setAttribute('d', 'M' + r[0] + ',' + r[1] + 'H' + r[2] + 'V' + r[3] + 'H' + r[0] + 'Z' +
+    'M' + pts.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join('L') + 'Z');
+  document.querySelectorAll('.ed-dot').forEach(d => {
+    const p = pts[+d.dataset.i];
+    d.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)';
+  });
+  if (ok && EL('edMsg').classList.contains('bad')) edMessage('T_edEditing');
+}
+
+/* the magnifier: x2.5 of the screen view, in the top corner away from the finger */
+function edLoupe(i) {
+  const L = EL('edLoupe'), st = EL('edStage');
+  if (i == null || !ed) { L.style.display = 'none'; return; }
+  const p = ed.quad[i], sp = scr(p);
+  const left = sp.x < st.clientWidth / 2;
+  L.style.left = left ? 'auto' : '12px';
+  L.style.right = left ? '12px' : 'auto';
+  L.style.display = 'block';
+  const dpr = Math.min(2, window.devicePixelRatio || 1), size = 110;
+  if (L.width !== size * dpr) { L.width = size * dpr; L.height = size * dpr; }
+  const g = L.getContext('2d'), span = size / (2.5 * ed.s);   /* photo px across the loupe */
+  const sx = p.x - span / 2, sy = p.y - span / 2, k = L.width / span;
+  g.fillStyle = '#000'; g.fillRect(0, 0, L.width, L.height);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(ed.canvas, sx, sy, span, span, 0, 0, L.width, L.height);
+  /* the two sides that meet at this dot */
+  const a = ed.quad[(i + 3) % 4], b = ed.quad[(i + 1) % 4];
+  const tp = q => [(q.x - sx) * k, (q.y - sy) * k];
+  g.strokeStyle = DpdfScan.isConvex(ed.quad) ? '#818cf8' : '#ef4444'; g.lineWidth = 2 * dpr;
+  g.beginPath(); g.moveTo.apply(g, tp(a)); g.lineTo.apply(g, tp(p)); g.lineTo.apply(g, tp(b)); g.stroke();
+  const c = L.width / 2;
+  g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr;
+  g.beginPath(); g.moveTo(c - 10 * dpr, c); g.lineTo(c + 10 * dpr, c); g.moveTo(c, c - 10 * dpr); g.lineTo(c, c + 10 * dpr); g.stroke();
+}
+
+function edPoint(e) {
+  const r = EL('edStage').getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+function edDown(e) {
+  if (!ed || ed.busy || !ed.quad) return;
+  e.preventDefault();
+  const d = e.currentTarget, i = +d.dataset.i, pt = edPoint(e), sp = scr(ed.quad[i]);
+  ed.drag = { i, id: e.pointerId, dx: pt.x - sp.x, dy: pt.y - sp.y };
+  try { d.setPointerCapture(e.pointerId); } catch (_) {}
+  d.classList.add('active');
+  edLoupe(i);
+}
+function edMove(e) {
+  if (!ed || !ed.drag || ed.drag.id !== e.pointerId) return;
+  e.preventDefault();
+  const pt = edPoint(e), i = ed.drag.i;
+  const x = (pt.x - ed.drag.dx - ed.ox) / ed.s, y = (pt.y - ed.drag.dy - ed.oy) / ed.s;
+  ed.quad[i] = { x: Math.min(ed.W, Math.max(0, x)), y: Math.min(ed.H, Math.max(0, y)) };
+  ed.moved = true;
+  edRender();
+  edLoupe(i);
+}
+function edUp(e) {
+  if (!ed || !ed.drag || ed.drag.id !== e.pointerId) return;
+  const d = document.querySelector('.ed-dot[data-i="' + ed.drag.i + '"]');
+  if (d) d.classList.remove('active');
+  ed.drag = null;
+  edLoupe(null);
+}
+function edKey(e) {
+  if (!ed || ed.busy || !ed.quad) return;
+  const step = Math.max(ed.W, ed.H) * (e.shiftKey ? 0.02 : 0.005);
+  const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!mv) return;
+  e.preventDefault();
+  const i = +e.currentTarget.dataset.i, p = ed.quad[i];
+  ed.quad[i] = { x: Math.min(ed.W, Math.max(0, p.x + mv[0] * step)), y: Math.min(ed.H, Math.max(0, p.y + mv[1] * step)) };
+  ed.moved = true;
+  edRender();
+}
+
+function edRotate() {
+  if (!ed || ed.busy || !ed.canvas) return;
+  const t = DpdfScan.rotate90(ed.canvas);
+  ed.quad = DpdfScan.rotateQuad(ed.quad, ed.W, ed.H);
+  freeCanvas(ed.canvas);
+  ed.canvas = t; ed.W = t.width; ed.H = t.height;
+  ed.rot = (ed.rot + 1) % 4;
+  edLayout();
+}
+
+async function edApply() {
+  if (!ed || ed.busy || !ed.canvas) return;
+  if (!DpdfScan.isConvex(ed.quad)) { edMessage('T_edBad', true); return; }
+  edBusy(true, tr('T_edWorking'));
+  const quad = DpdfScan.orderQuad(ed.quad);
+  let out;
+  try { out = await DpdfScan.warp(ed.canvas, quad, { maxSide: MAX_SIDE }); }
+  catch (e) { console.error(e); edBusy(false); edMessage('T_errWarp', true); return; }
+  await savePage(out, quad, false);
+}
+
+async function edSkip() {
+  if (!ed || ed.busy) return;
+  if (ed.editId) { edClose(); return; }          /* re-edit: Cancel keeps the page as it was */
+  if (!ed.canvas) return;
+  edBusy(true, tr('T_edWorking'));
+  const k = Math.min(1, MAX_SIDE / Math.max(ed.W, ed.H));
+  const out = canvasOf(ed.W * k, ed.H * k), g = out.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(ed.canvas, 0, 0, out.width, out.height);
+  await savePage(out, ed.quad.map(p => ({ x: p.x, y: p.y })), true);
+}
+
+/* the straightened page goes into the list (or replaces the page being edited), then the next photo opens */
+async function savePage(out, quad, skipped) {
+  let blob;
+  try { blob = new Blob([jpegBytes(out, JPEG_Q)], { type: 'image/jpeg' }); }
+  catch (e) { console.error(e); freeCanvas(out); edBusy(false); edMessage('T_errWarp', true); return; }
+  const tk = Math.min(1, 420 / Math.max(out.width, out.height));
+  const thumb = canvasOf(out.width * tk, out.height * tk), tg = thumb.getContext('2d');
+  tg.imageSmoothingQuality = 'high';
+  tg.drawImage(out, 0, 0, thumb.width, thumb.height);
+  const page = { id: Math.random().toString(36).slice(2), file: ed.file, rot: ed.rot, quad, skipped,
+    blob, w: out.width, h: out.height, thumb, previews: {}, detected: ed.detected, moved: ed.moved };
+  freeCanvas(out);
+  track('scan_page', { action: skipped ? 'skip' : 'apply', detected: ed.detected ? 1 : 0, moved: ed.moved ? 1 : 0, edit: ed.editId ? 1 : 0 });
+  const at = ed.editId ? pages.findIndex(p => p.id === ed.editId) : -1;
+  if (at >= 0) { page.id = ed.editId; pages[at] = page; }
+  else pages.push(page);
+  renderPages();
+  updateUI();
+  if (ed.canvas) freeCanvas(ed.canvas);
+  if (ed.editId) { edClose(); return; }
+  ed = null;
+  if (queue.length) { ed = { busy: true }; openNext(); }
+  else edClose();
+}
+
+// ══════════════════════════════════════════
+// PAGES
+// ══════════════════════════════════════════
+function previewOf(page) {
+  if (!page.previews[filterMode]) {
+    const c = filterMode === 'original' ? page.thumb : DpdfScan.filter(page.thumb, filterMode);
+    page.previews[filterMode] = c.toDataURL('image/jpeg', 0.85);
+    if (c !== page.thumb) freeCanvas(c);
+  }
+  return page.previews[filterMode];
+}
+
+const ICON = {
+  edit: '<svg viewBox="0 0 18 18" fill="none"><path d="M2.5 6V3.5a1 1 0 011-1H6M12 2.5h2.5a1 1 0 011 1V6M15.5 12v2.5a1 1 0 01-1 1H12M6 15.5H3.5a1 1 0 01-1-1V12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="9" cy="9" r="2" fill="currentColor"/></svg>',
+  up: '<svg viewBox="0 0 18 18" fill="none"><path d="M9 14V4M5 8l4-4 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  down: '<svg viewBox="0 0 18 18" fill="none"><path d="M9 4v10M5 10l4 4 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  del: '<svg viewBox="0 0 18 18" fill="none"><path d="M3.5 5h11M7 5V3.5h4V5M5 5l.8 10h6.4L13 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+
+function renderPages() {
+  const grid = EL('pagesGrid');
+  const has = pages.length > 0;
+  EL('dropzone').style.display = has ? 'none' : '';
+  EL('pagesArea').style.display = has ? 'flex' : 'none';
+  grid.innerHTML = '';
+  pages.forEach((pg, idx) => {
+    const card = document.createElement('div');
+    card.className = 'page-card';
+    card.dataset.id = pg.id;
+    card.draggable = !TOUCH;
+    const name = tr('T_pageWord') + ' ' + (idx + 1);
+    card.innerHTML =
+      '<div class="page-thumb"><img alt="" src="' + previewOf(pg) + '"><span class="page-num">' + (idx + 1) + '</span>' +
+      (pg.skipped ? '<span class="page-flag"></span>' : '') + '</div>' +
+      '<div class="page-label" aria-hidden="true"></div>' +
+      '<div class="page-actions">' +
+      '<button type="button" data-act="edit">' + ICON.edit + '</button>' +
+      '<button type="button" data-act="up"' + (idx === 0 ? ' disabled' : '') + '>' + ICON.up + '</button>' +
+      '<button type="button" data-act="down"' + (idx === pages.length - 1 ? ' disabled' : '') + '>' + ICON.down + '</button>' +
+      '<button type="button" data-act="remove" class="del">' + ICON.del + '</button>' +
+      '</div>';
+    card.querySelector('img').alt = name;
+    const flag = card.querySelector('.page-flag'); if (flag) flag.textContent = tr('T_asPhoto');
+    card.querySelector('.page-label').textContent = name;
+    [['edit', 'T_edit'], ['up', 'T_up'], ['down', 'T_down'], ['remove', 'T_remove']].forEach(([act, key]) => {
+      const b = card.querySelector('[data-act="' + act + '"]');
+      b.title = tr(key); b.setAttribute('aria-label', tr(key) + ' — ' + name);
+    });
+    card.querySelector('[data-act="edit"]').onclick = () => openEdit(pg.id);
+    card.querySelector('[data-act="up"]').onclick = () => movePage(pg.id, -1);
+    card.querySelector('[data-act="down"]').onclick = () => movePage(pg.id, 1);
+    card.querySelector('[data-act="remove"]').onclick = () => removePage(pg.id);
+    if (!TOUCH) {
+      card.addEventListener('dragstart', (e) => { dragSrc = pg.id; card.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+      card.addEventListener('dragend', () => card.classList.remove('dragging'));
+      card.addEventListener('dragover', (e) => { if (dragSrc) { e.preventDefault(); card.classList.add('drag-over'); } });
+      card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+      card.addEventListener('drop', (e) => {
+        if (!dragSrc) return;
+        e.preventDefault(); e.stopPropagation();
+        card.classList.remove('drag-over');
+        if (dragSrc !== pg.id) {
+          const from = pages.findIndex(p => p.id === dragSrc), to = pages.findIndex(p => p.id === pg.id);
+          const [moved] = pages.splice(from, 1);
+          pages.splice(to, 0, moved);
+          renderPages();
+        }
+        dragSrc = null;
+      });
+    }
+    grid.appendChild(card);
+  });
+}
+function movePage(id, dir) {
+  const i = pages.findIndex(p => p.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= pages.length) return;
+  const [p] = pages.splice(i, 1);
+  pages.splice(j, 0, p);
+  renderPages();
+  const b = document.querySelector('.page-card[data-id="' + id + '"] [data-act="' + (dir < 0 ? 'up' : 'down') + '"]');
+  if (b && !b.disabled) b.focus({ preventScroll: true });
+}
+function dropPage(p) { if (p.thumb) freeCanvas(p.thumb); p.blob = null; p.previews = {}; }
+function removePage(id) {
+  const i = pages.findIndex(p => p.id === id);
+  if (i < 0) return;
+  dropPage(pages[i]);
+  pages.splice(i, 1);
+  renderPages();
+  updateUI();
+}
+let clearArmed = 0;
+function clearAll() {
+  const lbl = EL('T_clearAll');
+  if (!clearArmed) {                      /* a second tap within 3 s clears: no dialog box, no lost scans by accident */
+    lbl.textContent = tr('T_clearAgain');
+    clearArmed = setTimeout(() => { clearArmed = 0; lbl.textContent = tr('T_clearAll'); }, 3000);
+    return;
+  }
+  clearTimeout(clearArmed); clearArmed = 0; lbl.textContent = tr('T_clearAll');
+  pages.forEach(dropPage);
+  pages = [];
+  renderPages();
+  updateUI();
+}
+function setFilter(mode) {
+  filterMode = mode;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === mode));
+  setLabels();
+  renderPages();
+}
+function updateUI() {
+  EL('pageCountBadge').textContent = pages.length;
+  EL('totalCount').textContent = pages.length;
+  EL('convertBtn').disabled = pages.length === 0;
+}
+
+// ══════════════════════════════════════════
+// PDF
+// ══════════════════════════════════════════
+function blobToCanvas(blob) {
+  if (window.createImageBitmap) {
+    return createImageBitmap(blob).then(bm => { const c = canvasOf(bm.width, bm.height); c.getContext('2d').drawImage(bm, 0, 0); if (bm.close) bm.close(); return c; });
+  }
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(blob), img = new Image();
+    img.onload = () => { const c = canvasOf(img.naturalWidth, img.naturalHeight); c.getContext('2d').drawImage(img, 0, 0); URL.revokeObjectURL(url); res(c); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode failed')); };
+    img.src = url;
+  });
+}
+async function pageBytes(page) {
+  if (filterMode === 'original') return new Uint8Array(await page.blob.arrayBuffer());
+  const c = await blobToCanvas(page.blob);
+  const f = DpdfScan.filter(c, filterMode);
+  const bytes = jpegBytes(f, JPEG_Q);
+  freeCanvas(c); if (f !== c) freeCanvas(f);
+  return bytes;
+}
+function pageSizeFor(page, size) {
+  const land = page.w > page.h;
+  if (size === 'fit') {
+    const short = 595.28;
+    return land ? [short * page.w / page.h, short] : [short, short * page.h / page.w];
+  }
+  const base = size === 'Letter' ? [612, 792] : [595.28, 841.89];
+  return land ? [base[1], base[0]] : base;
+}
+
+async function convertToPDF() {
+  if (!pages.length) { showToast(tr('T_errNoPages'), 'error'); return; }
+  if (typeof PDFLib === 'undefined') { showToast(tr('T_errLib'), 'error'); return; }
+  const btn = EL('convertBtn'), wrap = EL('progressWrap'), fill = EL('progressFill'), label = EL('progressLabel');
+  btn.disabled = true;
+  wrap.style.display = 'block';
+  try {
+    const doc = await PDFLib.PDFDocument.create();
+    const size = EL('pageSizeSelect').value;
+    for (let i = 0; i < pages.length; i++) {
+      const pg = pages[i];
+      fill.style.width = ((i / pages.length) * 90) + '%';
+      label.textContent = tr('T_processing') + ' ' + (i + 1) + ' / ' + pages.length;
+      const img = await doc.embedJpg(await pageBytes(pg));
+      const [pw, ph] = pageSizeFor(pg, size);
+      const page = doc.addPage([pw, ph]);
+      const k = Math.min(pw / img.width, ph / img.height), dw = img.width * k, dh = img.height * k;
+      page.drawImage(img, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
+    }
+    fill.style.width = '100%';
+    label.textContent = tr('T_finishing');
+    const bytes = await doc.save();
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (EL('filenameInput').value.trim().replace(/\.pdf$/i, '') || ('scan-' + todayStr())) + '.pdf';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast(tr('T_done'), 'success');
+    track('scan_to_pdf', {
+      pages: pages.length, detected: pages.filter(p => p.detected).length, moved: pages.filter(p => p.moved).length,
+      skipped: pages.filter(p => p.skipped).length, filter: filterMode, page_size: size
+    });
+  } catch (err) {
+    console.error(err);
+    showToast('Error: ' + err.message, 'error');
+  } finally {
+    btn.disabled = pages.length === 0;
+    wrap.style.display = 'none';
+    fill.style.width = '0';
+  }
+}
+
+function track(name, params) {
+  try { if (typeof gtag === 'function') gtag('event', name, Object.assign({ event_category: 'scan_to_pdf' }, params)); } catch (_) {}
+}
+
+// ══════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════
+function showToast(msg, type = 'success') {
+  const wrap = EL('toastWrap');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.innerHTML = type === 'success'
+    ? '<svg viewBox="0 0 14 14" fill="none" width="16"><path d="M2 7l4 4 6-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
+    : '<svg viewBox="0 0 14 14" fill="none" width="16"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  const s = document.createElement('span'); s.textContent = msg; t.appendChild(s);
+  wrap.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ══════════════════════════════════════════
+// RUN
+// ══════════════════════════════════════════
+boot();
+</script>
+
+<!-- Google Analytics -->
+<script>if(location.hostname==='mypdftools-1lg.pages.dev')location.replace('https://doctor-pdf.com'+location.pathname+location.search+location.hash);</script>
+<script>/* dpdf-perf-v1: load GA after the page is ready */addEventListener("load",function(){setTimeout(function(){var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id=G-4SP6D9Z565";document.head.appendChild(s);},1500);});</script>
+<script>
+window.dataLayer=window.dataLayer||[];
+function gtag(){dataLayer.push(arguments);}
+gtag('js',new Date());
+gtag('config','G-4SP6D9Z565');
+</script>
+
+
+<section class="seo-content">
+  <a class="priv-cta" href="privacy-security"><span class="en">🔒 Your files never leave your device. See how Doctor PDF protects your privacy →</span><span class="ar">🔒 ملفاتك لا تغادر جهازك أبداً. اعرف كيف يحمي Doctor PDF خصوصيتك ←</span></a>
+  <div class="seo-about">
+    <h2 id="A_h2">What is an online document scanner?</h2>
+    <p id="A_p1">A document scanner turns a photo of a sheet of paper into a clean page: it finds the four corners of the paper, straightens the page as if it had been photographed from straight above, and cuts away the table, the floor or the fingers around it. The scanned pages are then saved together as one PDF that is easy to send, print and keep.</p>
+    <p id="A_p2">Doctor PDF does this in your browser with your phone's own camera. There is no app to install and no account, and your photos never leave your device — which matters, because the papers people scan are usually IDs, contracts and certificates.</p>
+    <h2 id="A_useH">When do you need a scanner?</h2>
+    <ul class="seo-list">
+      <li id="A_u1">Sending a signed contract or form as a PDF from your phone.</li>
+      <li id="A_u2">Scanning an ID card, passport or certificate for an online application.</li>
+      <li id="A_u3">Keeping receipts and invoices together in one tidy file.</li>
+      <li id="A_u4">Turning handwritten notes or homework pages into a PDF.</li>
+      <li id="A_u5">Copying a page of a book or a letter when there is no scanner machine nearby.</li>
+    </ul>
+    <h2 id="A_howH">How Doctor PDF scans privately</h2>
+    <p id="A_hp1">Finding the corners, straightening the page and building the PDF all happen inside your browser. Nothing is uploaded to any server, so photos of personal papers stay on your device.</p>
+    <p id="A_hp2">If the corners are not found — for example when the paper fills the whole photo — the dots appear just inside the corners of the photo and you drag them into place. A magnifier shows the corner under your finger while you drag.</p>
+  </div>
+  <div class="why">
+    <h2 id="W_h2">Why choose Doctor PDF?</h2>
+    <p class="why-lead" id="W_lead">Tired of ads, file limits, and uploading your documents to a stranger's server? Doctor PDF is built differently:</p>
+    <div class="why-grid">
+      <div class="why-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="W1">No annoying ads — ever</span></div>
+      <div class="why-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="W2">No limits on file size or number of tasks</span></div>
+      <div class="why-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="W3">100% private — files never leave your device</span></div>
+      <div class="why-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="W4">Completely free — no sign-up required</span></div>
+      <div class="why-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="W5">Instant — runs right in your browser</span></div>
+    </div>
+  </div>
+  <h2 id="F_h2">How to scan documents to PDF online</h2>
+  <ol class="seo-steps">
+    <li id="F_s1">Open Scan to PDF on your phone and tap Scan a page — your camera opens. On a computer, choose photos you already have.</li>
+    <li id="F_s2">Check the four dots on the corners of the paper, drag any dot that is off, then tap Apply.</li>
+    <li id="F_s3">Scan the next page, put the pages in order if needed and pick a filter: original, grayscale or black &amp; white.</li>
+    <li id="F_s4">Tap Make PDF — the file downloads at once and your photos stay on your device.</li>
+  </ol>
+  <h2 id="F_faqH">Frequently asked questions</h2>
+  <div class="faq-item"><h3 id="F_q1">Is the scanner free?</h3><p id="F_a1">Yes. Scan as many pages as you like, free, with no watermark and no sign-up.</p></div>
+  <div class="faq-item"><h3 id="F_q2">Do I need to install an app?</h3><p id="F_a2">No. It works in your phone's browser and uses your normal camera.</p></div>
+  <div class="faq-item"><h3 id="F_q3">What if the corners are not found?</h3><p id="F_a3">The dots appear just inside the corners of the photo. Drag each one to a corner of the paper; a magnifier helps you place it exactly.</p></div>
+  <div class="faq-item"><h3 id="F_q4">Are my files private?</h3><p id="F_a4">Yes. Everything runs locally in your browser — your files are never uploaded to any server.</p></div>
+  <div class="faq-item"><h3 id="F_q5">How large are the pages in the PDF?</h3><p id="F_a5">Each page is at most 3508 pixels on its long side — an A4 page at 300 dpi — sharp enough to print and small enough to send by email or WhatsApp.</p></div>
+</section>
+<script>/* dpdf_lang_nav */
+document.addEventListener("click",function(e){
+  if(!e.target.closest)return;
+  if(!e.target.closest("#langBtn"))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  var p=location.pathname;
+  var isAr=p==="/ar"||p.slice(0,4)==="/ar/";
+  try{localStorage.setItem("dpdf_lang",isAr?"en":"ar");}catch(_){}
+  var t;
+  if(isAr){t=p==="/ar"?"/":p.slice(3);if(t==="")t="/";}
+  else{t=(p==="/"||p==="")?"/ar/":"/ar"+p;}
+  location.href=t+location.search+location.hash;
+},true);
+</script>
+</body>
+</html>

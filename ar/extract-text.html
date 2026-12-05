@@ -259,6 +259,7 @@ html[lang="ar"] .text-block{font-family:var(--font-ar);direction:rtl;text-align:
       <a href="split-pdf"><span id="T_split">تقسيم PDF</span></a>
       <a href="compress-pdf"><span id="T_compress">ضغط PDF</span></a>
       <a href="image-to-pdf"><span id="T_img2pdf">صورة إلى PDF</span></a>
+      <a href="scan-to-pdf"><span id="T_scan2pdf">سكانر PDF</span></a>
       <a href="pdf-to-image"><span id="T_pdf2img">PDF إلى صورة</span></a>
       <a href="rotate-pdf"><span id="T_rotate">تدوير PDF</span></a>
       <a href="watermark-pdf"><span id="T_watermark">علامة مائية</span></a>
@@ -448,7 +449,7 @@ html[lang="ar"] .text-block{font-family:var(--font-ar);direction:rtl;text-align:
 const LANGS = {
   en:{
     T_tools:'All Tools',T_merge:'Merge PDF',T_split:'Split PDF',T_compress:'Compress PDF',
-    T_img2pdf:'Image to PDF',T_pdf2img:'PDF to Image',T_rotate:'Rotate PDF',
+    T_img2pdf:'Image to PDF',T_scan2pdf:'Scan to PDF',T_pdf2img:'PDF to Image',T_rotate:'Rotate PDF',
     T_watermark:'Watermark PDF',T_protect:'Protect PDF',T_extract:'Extract Text',
     T_dropTitle:'Extract Text from PDF',
     T_dropSub:'Drag & drop your PDF file here, or click to browse. All text extraction runs locally in your browser — no upload, 100% private.',
@@ -478,7 +479,7 @@ const LANGS = {
   ,A_h2:"What does extracting text from a PDF mean?",A_p1:"Extracting text means pulling the written content out of a PDF so you can copy, edit, or reuse it elsewhere — in a document, email, or translator. Instead of retyping a page by hand, you get the actual text in seconds. This works on PDFs that already contain real text (for scanned image-only PDFs, use the OCR tool instead).",A_p2:"With Doctor PDF you open your PDF, browse the text page by page, see word and character stats, then copy it or download it as a text file.",A_useH:"When do you need to extract text from a PDF?",A_u1:"Copying a quote or paragraph from a report or article.",A_u2:"Reusing the text of a document in a new file or email.",A_u3:"Getting text out to translate it or feed it to another tool.",A_u4:"Pulling data from a PDF without retyping it by hand.",A_u5:"Quickly checking the word count of a document.",A_howH:"How Doctor PDF extracts text privately",A_hp1:"Text extraction runs entirely inside your browser. Your PDF is never uploaded, so confidential documents stay completely on your device.",A_hp2:"Because there is no server, extraction is instant, works on files of any size, and has no daily limits.",W_h2:"Why is Doctor PDF better than iLovePDF and Smallpdf?",W_lead:"Tired of ads, file limits, and uploading your documents to a stranger's server? Doctor PDF is built differently:",W1:"No annoying ads — ever",W2:"No daily limits — Smallpdf allows only 2 tasks/day, Sejda 3 per hour",W3:"100% private — competitors upload your files to their servers; Doctor PDF never does",W4:"Completely free — no watermarks, no sign-up, no hidden charges",W5:"Instant — runs right in your browser",F_h2:"How to extract text from a PDF online",F_s1:"Open the Extract Text tool and drop your PDF into the page.",F_s2:"Doctor PDF instantly reads the text from every page.",F_s3:"Browse the text page by page and review it.",F_s4:"Copy the text or download it as a .txt file — all in your browser.",F_faqH:"Frequently asked questions",F_q1:"Is extracting text free?",F_a1:"Yes. Doctor PDF extracts text 100% free with no limits or sign-up.",F_q2:"Does it work with Arabic text?",F_a2:"Yes. Arabic and English text are both extracted, with right-to-left handling.",F_q3:"Can it read scanned PDFs?",F_a3:"For scanned (image) PDFs, use our OCR tool which recognises text from images.",F_q4:"Are my files private?",F_a4:"Yes. Everything runs locally in your browser — your files are never uploaded to any server.",F_q5:"Does it work on mobile?",F_a5:"Yes, on any modern browser — phone, tablet, or computer."},
   ar:{
     T_tools:'كل الأدوات',T_merge:'دمج PDF',T_split:'تقسيم PDF',T_compress:'ضغط PDF',
-    T_img2pdf:'صورة إلى PDF',T_pdf2img:'PDF إلى صورة',T_rotate:'تدوير PDF',
+    T_img2pdf:'صورة إلى PDF',T_scan2pdf:'سكانر PDF',T_pdf2img:'PDF إلى صورة',T_rotate:'تدوير PDF',
     T_watermark:'علامة مائية',T_protect:'حماية PDF',T_extract:'استخراج النص',
     T_dropTitle:'استخرج النص من PDF',
     T_dropSub:'اسحب وأفلت ملف PDF هنا، أو اضغط للاختيار. كل الاستخراج يتم محلياً في متصفحك — بدون رفع، خصوصية كاملة.',

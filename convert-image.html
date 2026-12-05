@@ -266,6 +266,7 @@ html[lang="en"] .priv-cta .ar{display:none}
       <a href="split-pdf"><span id="T_split">Split PDF</span></a>
       <a href="compress-pdf"><span id="T_compress">Compress PDF</span></a>
       <a href="image-to-pdf"><span id="T_img2pdf">Image to PDF</span></a>
+      <a href="scan-to-pdf"><span id="T_scan2pdf">Scan to PDF</span></a>
       <a href="pdf-to-image"><span id="T_pdf2img">PDF to Image</span></a>
       <a href="rotate-pdf"><span id="T_rotate">Rotate PDF</span></a>
       <a href="convert-image" style="color:var(--primary)"><span id="T_convert">Convert Image</span></a>
@@ -453,7 +454,7 @@ html[lang="en"] .priv-cta .ar{display:none}
 const LANGS = {
   en:{
     T_tools:'All Tools',T_merge:'Merge PDF',T_split:'Split PDF',T_compress:'Compress PDF',
-    T_img2pdf:'Image to PDF',T_pdf2img:'PDF to Image',T_rotate:'Rotate PDF',
+    T_img2pdf:'Image to PDF',T_scan2pdf:'Scan to PDF',T_pdf2img:'PDF to Image',T_rotate:'Rotate PDF',
     T_convert:'Convert Image',T_removebg:'Remove Background',T_extract:'Extract Text',
     T_dropTitle:'Convert Image Format',
     T_dropSub:'Drop images to convert between formats. Batch convert multiple files at once. All processing is 100% local.',
@@ -481,7 +482,7 @@ const LANGS = {
   ,A_h2:"What does converting an image mean?",A_p1:"Converting an image means changing it from one format to another — for example turning a PNG into a JPG, a TIFF scan into a light JPG, or any image into modern WebP or AVIF. Each format has a purpose: JPG for photos that open everywhere, PNG for transparency and sharp graphics, WebP and AVIF for the smallest size on the web, TIFF for print and archiving, ICO for website icons. Converting lets you meet a website's required format, shrink a file, or make an image open on any device.",A_p2:"With Doctor PDF you drop an image, pick the output format, optionally resize it, and download the converted file instantly — with no quality lost to a server round-trip.",A_useH:"When do you need to convert an image?",A_u1:"A form or website only accepts JPG but your image is PNG, WebP or AVIF.",A_u2:"Shrinking a large photo by converting it to WebP or JPG.",A_u3:"Turning a screenshot into a smaller, shareable format.",A_u4:"Converting a transparent logo to PNG, or a photo to JPG for printing.",A_u5:"Opening a TIFF scan or an AVIF / JPEG XL image on a device that can't read it.",A_howH:"How Doctor PDF converts images privately",A_hp1:"Every conversion happens inside your browser. Your images — personal photos, ID scans, screenshots — are never uploaded to any server and never leave your device.",A_hp2:"Because there is no upload, conversion is instant, works offline once the page is loaded, and has no limit on how many images you can convert.",W_h2:"Why is Doctor PDF better than iLovePDF and Smallpdf?",W_lead:"Tired of ads, file limits, and uploading your documents to a stranger's server? Doctor PDF is built differently:",W1:"No annoying ads — ever",W2:"No daily limits — Smallpdf allows only 2 tasks/day, Sejda 3 per hour",W3:"100% private — competitors upload your files to their servers; Doctor PDF never does",W4:"Completely free — no watermarks, no sign-up, no hidden charges",W5:"Instant — runs right in your browser",F_h2:"How to convert image formats online",F_s1:"Open the Convert Image tool and drop your images into the page.",F_s2:"Choose the output format you need: JPG, PNG, WebP, AVIF, JPEG XL, TIFF, BMP, GIF or ICO.",F_s3:"Resize or adjust quality if you like, then convert.",F_s4:"Download your converted images instantly — nothing is uploaded.",F_faqH:"Frequently asked questions",F_q1:"Is converting images free?",F_a1:"Yes. Doctor PDF converts images between formats 100% free with no limits.",F_q2:"Which formats can I convert between?",F_a2:"Read JPG, PNG, WebP, AVIF, GIF, BMP, TIFF, SVG, ICO and JPEG XL, and convert to JPG, PNG, WebP, AVIF, JPEG XL, TIFF, BMP, GIF or ICO. Animated GIF, WebP and APNG keep their animation, or can be split into frames.",F_q3:"Can I resize while converting?",F_a3:"Yes. Change the dimensions and quality at the same time as converting.",F_q4:"Are my files private?",F_a4:"Yes. Everything runs locally in your browser — your files are never uploaded to any server.",F_q5:"Does it work on mobile?",F_a5:"Yes, on any modern browser — phone, tablet, or computer."},
   ar:{
     T_tools:'كل الأدوات',T_merge:'دمج PDF',T_split:'تقسيم PDF',T_compress:'ضغط PDF',
-    T_img2pdf:'صورة إلى PDF',T_pdf2img:'PDF إلى صورة',T_rotate:'تدوير PDF',
+    T_img2pdf:'صورة إلى PDF',T_scan2pdf:'سكانر PDF',T_pdf2img:'PDF إلى صورة',T_rotate:'تدوير PDF',
     T_convert:'تحويل الصور',T_removebg:'إزالة الخلفية',T_extract:'استخراج النص',
     T_dropTitle:'تحويل تنسيق الصورة',
     T_dropSub:'اسحب الصور لتحويلها بين التنسيقات. تحويل دفعي لملفات متعددة. كل المعالجة محلية 100%.',

@@ -243,6 +243,7 @@ html[lang="en"] .help-cta .ar{display:none}
       <a href="pdf-to-word" style="color:var(--primary)"><span id="T_pdf2word">PDF to Word</span></a>
       <a href="pdf-to-excel"><span id="T_pdf2excel">PDF to Excel</span></a>
       <a href="image-to-pdf"><span id="T_img2pdf">Image to PDF</span></a>
+      <a href="scan-to-pdf"><span id="T_scan2pdf">Scan to PDF</span></a>
       <a href="pdf-to-image"><span id="T_pdf2img">PDF to Image</span></a>
       <a href="rotate-pdf"><span id="T_rotate">Rotate PDF</span></a>
       <a href="watermark-pdf"><span id="T_watermark">Watermark PDF</span></a>
@@ -394,7 +395,7 @@ html[lang="en"] .help-cta .ar{display:none}
 const LANGS = {
   en:{
     T_tools:'All Tools',T_merge:'Merge PDF',T_split:'Split PDF',T_compress:'Compress PDF',
-    T_pdf2word:'PDF to Word',T_img2pdf:'Image to PDF',T_pdf2img:'PDF to Image',T_rotate:'Rotate PDF',
+    T_pdf2word:'PDF to Word',T_img2pdf:'Image to PDF',T_scan2pdf:'Scan to PDF',T_pdf2img:'PDF to Image',T_rotate:'Rotate PDF',
     T_watermark:'Watermark PDF',T_protect:'Protect PDF',T_extract:'Extract Text',T_ocr:'OCR',
     T_privacyBadge:'100% Private',
     T_dropTitle:'Convert PDF to Word',
@@ -426,7 +427,7 @@ const LANGS = {
   ,A_h2:"What does converting PDF to Word mean?",A_p1:"Converting PDF to Word means turning a fixed, read-only PDF into an editable DOCX document you can open in Microsoft Word, Google Docs, or LibreOffice and change freely. Instead of retyping a contract, report, or CV from scratch, you get the text — with its headings, bold and italic styling — as a normal Word file you can edit, correct, and reuse.",A_p2:"Doctor PDF reads the text of every page, rebuilds paragraphs and headings, detects Arabic right-to-left text automatically, and packs everything into a clean DOCX — entirely inside your browser.",A_useH:"When do you need to convert PDF to Word?",A_u1:"Editing a contract or agreement that was sent to you as a PDF.",A_u2:"Updating an old CV or report when you only have the PDF version.",A_u3:"Reusing paragraphs from a study, article, or proposal in a new document.",A_u4:"Fixing a typo or changing a date in a document without the original file.",A_u5:"Translating or reformatting a document in Word after extracting it from PDF.",A_howH:"How Doctor PDF converts to Word privately",A_hp1:"Unlike other converters, Doctor PDF never uploads your file. Reading the PDF and building the Word document both happen inside your browser, so contracts, IDs, and confidential reports never reach any server.",A_hp2:"Because there is no upload, conversion is fast, free of daily limits, and even works offline once the page has loaded.",W_h2:"Why is Doctor PDF better than iLovePDF and Smallpdf?",W_lead:"Tired of ads, file limits, and uploading your documents to a stranger's server? Doctor PDF is built differently:",W1:"No annoying ads — ever",W2:"No daily limits — Smallpdf allows only 2 tasks/day, Sejda 3 per hour",W3:"100% private — competitors upload your files to their servers; Doctor PDF never does",W4:"Completely free — no watermarks, no sign-up, no hidden charges",W5:"Instant — runs right in your browser",F_h2:"How to convert PDF to Word online",F_s1:"Open the PDF to Word tool and drop your PDF into the page.",F_s2:"Doctor PDF reads the text and rebuilds paragraphs, headings and styles.",F_s3:"Review the preview and adjust the options if you like.",F_s4:"Download your editable .docx file — nothing is ever uploaded.",F_faqH:"Frequently asked questions",F_q1:"Is converting PDF to Word free?",F_a1:"Yes. Doctor PDF converts PDF to Word 100% free with no limits, watermarks, or sign-up.",F_q2:"Is my file uploaded to a server?",F_a2:"No. The whole conversion runs inside your browser — your PDF never leaves your device.",F_q3:"Does it support Arabic text?",F_a3:"Yes. Arabic text is detected automatically and written right-to-left in the Word file.",F_q4:"Will the layout be identical?",F_a4:"Text, headings, bold and italic are preserved. Very complex layouts, tables and multi-column designs may be simplified — that is a limitation of every PDF-to-Word converter.",F_q5:"Can it convert scanned PDFs?",F_a5:"Scanned PDFs contain images, not text. Run them through our OCR tool first, then convert the result."},
   ar:{
     T_tools:'كل الأدوات',T_merge:'دمج PDF',T_split:'تقسيم PDF',T_compress:'ضغط PDF',
-    T_pdf2word:'PDF إلى Word',T_img2pdf:'صورة إلى PDF',T_pdf2img:'PDF إلى صورة',T_rotate:'تدوير PDF',
+    T_pdf2word:'PDF إلى Word',T_img2pdf:'صورة إلى PDF',T_scan2pdf:'سكانر PDF',T_pdf2img:'PDF إلى صورة',T_rotate:'تدوير PDF',
     T_watermark:'علامة مائية',T_protect:'حماية PDF',T_extract:'استخراج النص',T_ocr:'OCR',
     T_privacyBadge:'خصوصية 100%',
     T_dropTitle:'حوّل PDF إلى Word',

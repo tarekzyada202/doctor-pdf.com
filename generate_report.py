@@ -15,7 +15,7 @@ def check_site():
     tools = [
         'compress-pdf','stamp-pdf','rotate-pdf','merge-pdf',
         'split-pdf','sign-pdf','protect-pdf','watermark-pdf',
-        'image-to-pdf','pdf-to-image','extract-text',
+        'image-to-pdf','scan-to-pdf','pdf-to-image','extract-text',
         'convert-image','remove-background','ocr','pdf-to-word','pdf-to-excel','edit-pdf','unlock-pdf'
     ]
     working, broken = [], []
