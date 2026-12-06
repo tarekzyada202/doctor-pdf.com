@@ -902,9 +902,44 @@ function mayNeedCalibriRepair(content) {
   });
 }
 
+/* A-025: Word pulls the space before a word that starts with kaf back under the letters (kerning): the space glyph is
+   drawn, but the pen steps back over most of it (2.71 pt wide, -1.2 pt of advance at 12 pt), so the gap between the inks
+   of the two words is 0.097 of the font size in Calibri Bold, against 0.2 between other words. pdf.js writes no space for a
+   space glyph that does not move the pen on, and the line builders take no gap that narrow for a space (wordGapFactor:
+   0.10 at the least; a page with many such gaps keeps 0.18), so «سكبد كتد» came out «سكبدكتد». Counts the spaces a
+   page's Calibri runs draw between two letters where the gap between the inks is too narrow for the line builders; units
+   as the repair makes them (glyphUnits, dropGhostSpaces: the spaces Word draws in front of a run and steps back over
+   are not counted). */
+function lostCalibriSpaces(units, content) {
+  const f = wordGapFactor(content);
+  const blank = u => u.g.u.trim() === '';
+  const rows = [];                                                    /* lines: the same size on the same baseline */
+  units.slice().sort((p, q) => (q.g.y - p.g.y) || (p.g.x - q.g.x)).forEach(u => {
+    const row = rows.find(r => Math.abs(r.fs - u.g.fs) < 0.05 && Math.abs(r.y - u.g.y) < r.fs * 0.3);
+    if (row) row.units.push(u); else rows.push({ fs: u.g.fs, y: u.g.y, units: [u] });
+  });
+  let n = 0;
+  rows.forEach(row => {
+    const us = row.units.sort((p, q) => p.g.x - q.g.x);
+    for (let i = 1; i < us.length - 1; i++) {
+      if (!blank(us[i]) || joinPiece(us[i].g)) continue;
+      let a = i - 1; while (a >= 0 && blank(us[a])) a--;
+      let b = i + 1; while (b < us.length && blank(us[b])) b++;
+      if (a < 0 || b >= us.length) continue;
+      const A = us[a].g, B = us[b].g, mid = us[i].g.x + us[i].g.w / 2;
+      if (mid < A.x + A.w / 2 || mid > B.x + B.w / 2) continue;     /* the space lies between the two letters */
+      if ((B.x - (A.x + A.w)) / row.fs <= f) n++;
+      i = b - 1;
+    }
+  });
+  return n;
+}
+
 /* Rebuilds the text of a page's Calibri runs from the glyphs themselves. Returns how many glyphs it read differently
-   from the file (0 = the file's text was right and nothing was touched). The page's other fonts keep the items pdf.js made.
-   repairCalibriText.last = { read: shapes read, missed: shapes with a set of dots the table does not know, changed }. */
+   from the file, plus the spaces it put back (lostCalibriSpaces; 0 = the file's text was right and nothing was touched).
+   The page's other fonts keep the items pdf.js made.
+   repairCalibriText.last = { read: shapes read, missed: shapes with a set of dots the table does not know, changed,
+   spaces: lost spaces that made the page be rebuilt (counted only on a page that needed no other repair) }. */
 async function repairCalibriText(ol, content, page) {
   const nf = t => (t && t.normalize) ? t.normalize('NFKC') : (t || '');
   const all = pageGlyphs(ol);
@@ -959,11 +994,15 @@ async function repairCalibriText(ol, content, page) {
   if (file) { const e = seen[file] || (seen[file] = { calibri: false, without: 0 }); if (Object.keys(family).length) e.calibri = true; else e.without++; }
   /* a font that wrote text on the page but drew no glyph cannot be repaired either */
   content.items.forEach(it => { if (it.fontName && !byFont[it.fontName]) other[it.fontName] = true; });
-  if (!need) return 0;
-
   const level = g => Math.abs(g.m[1]) < Math.abs(g.m[0]) * 0.02;      /* text that is not turned */
+  /* a page whose letters the file names right is rebuilt all the same when it draws a space the line builders would lose
+     (lostCalibriSpaces, A-025): the rebuild below writes a space wherever the page draws one */
+  const lost = (need || !Object.keys(family).some(id => trusted[id])) ? 0 :
+    lostCalibriSpaces(dropGhostSpaces(glyphUnits(all.filter(g => family[g.f] && level(g)), m => !!(trusted[m.f] && trusted[m.f].dots[m.gid]))), content);
+  if (!need && !lost) return 0;
+
   const isHaraka = t => { for (const ch of t) { const c = ch.charCodeAt(0); if (!((c >= 0x64B && c <= 0x655) || c === 0x670)) return false; } return t !== ''; };
-  const st = repairCalibriText.last = { read: 0, missed: 0, changed: 0 };
+  const st = repairCalibriText.last = { read: 0, missed: 0, changed: 0, spaces: lost };
   const mine = all.filter(g => family[g.f] && level(g));
   mine.forEach(g => { if (wrong(g)) { g.u = trusted[g.f].anchors[g.gid]; st.changed++; } });      /* the table knows these glyphs better than the file */
   const units = dropGhostSpaces(glyphUnits(mine, m => !!(trusted[m.f] && trusted[m.f].dots[m.gid])));
@@ -997,7 +1036,7 @@ async function repairCalibriText(ol, content, page) {
     });
     u.t = letters.map((ch, i) => ch + after[i]).join('');
   });
-  if (!st.changed) return 0;        /* the file's own text is right on this page: it stays exactly as pdf.js gave it */
+  if (!st.changed && !lost) return 0;        /* the file's own text is right on this page: it stays exactly as pdf.js gave it */
 
   /* R = Arabic or Hebrew letters, L = Latin letters and digits of either kind (numbers always run left to right), N = the rest */
   const cls = t => { let r = false, l = false;
@@ -1098,5 +1137,5 @@ async function repairCalibriText(ol, content, page) {
   });
   const turned = it => it.transform && Math.abs(it.transform[1]) >= Math.abs(it.transform[0]) * 0.02;
   content.items = content.items.filter(it => !family[it.fontName] || turned(it)).concat(items);
-  return st.changed;
+  return st.changed + lost;
 }
