@@ -734,28 +734,37 @@ function mayNeedShiftFix(content) {
    one (reading order for a right-to-left piece: pdf.js reversed it character by character, then unfoldForms ran); a piece
    whose text does not match its glyphs exactly is left as it is. It runs where fixPieceShift runs and returns how many
    spaces it took out. dropFakeSpaces.fonts notes, per font, 'drop' (spaces taken out) or how many pages were looked at
-   without one; extract-text and edit-pdf ask for the operator list when mayNeedSpaceFix says so. */
+   without one; extract-text and edit-pdf ask for the operator list when mayNeedSpaceFix says so.
+   A-046 (2026-12-07): the same in a piece of any script, not only Arabic - pdf.js wrote «Misso uri», «tä glic h» in Latin
+   files (5 of 88 sampled from our corpus, 0 of our usual 48; PDFium reads all of them joined). And a second kind: letters
+   spread by character spacing (Tc, set after every glyph alike - TCPDF spreads a justified line so, a LaTeX cover page its
+   title): pdf.js counts it as a gap and writes a space between every two letters («T e c h n i s c h e»). The pen never
+   moves between two such glyphs, so a space pdf.js wrote where the pen gap is nil, the inks are 0.09 of the font size or
+   more apart and both glyphs carry the same spacing is taken out whether or not the font draws spaces; a step of the pen
+   there (a word set apart) is not, nor the gap where the spreading ends («Y E A R» then «(FY)» set tight), nor the space
+   between two of the same mark (dot leaders of a table of contents spread so stay «. . . .») - PDFium reads those apart. */
 function dropFakeSpaces(ol, content) {
   const st = dropFakeSpaces.fonts || (dropFakeSpaces.fonts = {});
   const arRe = /[؀-ۿ]/;
-  const cand = content.items.filter(it => typeof it.str === 'string' && /\S \S/.test(it.str) && arRe.test(it.str) && it.fontName &&
+  const cand = content.items.filter(it => typeof it.str === 'string' && /\S \S/.test(it.str) && it.fontName &&
     it.transform && it.transform[0] > 0 && Math.abs(it.transform[1]) <= it.transform[0] * 1e-6 && Math.abs(it.transform[2]) <= it.transform[0] * 1e-6);
   dropFakeSpaces.last = 0;
   if (!cand.length) return 0;
   const gl = pageGlyphs(ol);
   const drawn = {};
-  gl.forEach(g => { if (g.ws && g.flat && g.w > 0 && g.fs > 0) (drawn[g.f] || (drawn[g.f] = [])).push(g.w / g.fs); });
+  /* a real space character (Unicode Zs), not any white space: a TeX symbol font draws a glyph pdf.js reads as a form feed
+     (0.778 em wide), and its half took out the spaces around «≤» in a formula (A-046, corpus file 0002315) */
+  gl.forEach(g => { if (g.ws && /^\p{Zs}+$/u.test(g.u) && g.flat && g.w > 0 && g.fs > 0) (drawn[g.f] || (drawn[g.f] = [])).push(g.w / g.fs); });
   const half = {};
   for (const f in drawn) { const a = drawn[f].sort((x, y) => x - y); if (a.length >= 3) half[f] = a[a.length >> 1] / 2; }
-  const line = new Map();                                     /* glyphs by font and baseline, for the fonts that draw spaces */
-  gl.forEach((g, i) => { if (g.flat && half[g.f] !== undefined) { const k = g.f + '|' + Math.round(g.y); (line.get(k) || line.set(k, []).get(k)).push(i); } });
+  const line = new Map();                                     /* glyphs by font and baseline */
+  gl.forEach((g, i) => { if (g.flat) { const k = g.f + '|' + Math.round(g.y); (line.get(k) || line.set(k, []).get(k)).push(i); } });
   const rev = s => s.split('').reverse().join('');
   const seen = {};
   let dropped = 0;
   for (const it of cand) {
     const f = it.fontName, h = half[f];
     seen[f] = true;
-    if (h === undefined) continue;
     const t = it.transform, near = line.get(f + '|' + Math.round(t[5]));
     if (!near) continue;
     const tol = 0.02 + Math.abs(t[4]) * 1e-5;
@@ -800,10 +809,11 @@ function dropFakeSpaces(ol, content) {
       }
       return p === s.length ? spaces : null;
     };
-    const spaces = match(true) || match(false);
+    const spaces = arRe.test(it.str) ? (match(true) || match(false)) : match(false);   /* only Arabic is read right to left */
     if (!spaces || !spaces.length) continue;
     /* a: the glyph drawn before the gap, b: the one after it; the gap runs from the end of the last glyph with a width.
-       Only a gap pdf.js could have taken for a space (0.09 of the font size or more) is one it wrote itself. */
+       Only a gap pdf.js could have taken for a space (0.09 of the font size or more) is one it wrote itself. gap: how far
+       the pen moved on beyond the glyph's advance (character spacing included); ink: from the end of its ink. */
     const last = idx[idx.length - 1], cut = [];
     for (const sp of spaces) {
       let a = sp.a, b = sp.b;
@@ -811,8 +821,14 @@ function dropFakeSpaces(ol, content) {
       while (b < last && gl[b].zero) b++;
       const A = gl[a], B = gl[b];
       if (A.zero || B.zero) continue;
-      const gap = (B.x - (A.x + A.adv)) / B.fs;
-      if (gap >= 0.09 && gap < h) cut.push(sp.at);
+      const gap = (B.x - (A.x + A.adv)) / B.fs, ink = (B.x - (A.x + A.w)) / B.fs;
+      /* a leader - the same mark again and again (". . . ." in a table of contents, spread by character spacing) - keeps
+         the spaces character spacing makes: the page shows the dots apart, and PDFium reads them so */
+      const leader = A.u === B.u && !/[\p{L}\p{N}]/u.test(A.u);
+      /* both glyphs spread alike: where the spreading ends («Y E A R» then «(FY)» set tight) the gap is the word's end,
+         and PDFium writes a space there too */
+      const alike = Math.abs((B.adv - B.w) - (A.adv - A.w)) < 0.02 * B.fs;
+      if ((h !== undefined && gap >= 0.09 && gap < h) || (!leader && alike && Math.abs(gap) < 0.02 && ink >= 0.09)) cut.push(sp.at);
     }
     if (!cut.length) continue;
     let str = it.str;
@@ -825,12 +841,16 @@ function dropFakeSpaces(ol, content) {
   dropFakeSpaces.last = dropped;
   return dropped;
 }
-/* ask for the operator list when an Arabic piece holds a space and its font has had such spaces taken out, or has not yet
-   been looked at on 3 pages */
+/* ask for the operator list when an Arabic piece holds a space between two letters and its font has had such spaces taken
+   out, or has not yet been looked at on 3 pages; or (A-046) when another piece holds two single letters in a row - letters
+   spread by character spacing look so («T e c h n i s c h e»). The same 3-page rule for every Latin font doubled the time
+   of extract-text on 87 English / French / German files (16.4 -> 32.1 s: the operator list decodes the page's pictures)
+   for 6 changed files; this one costs 7% there (16.6 -> 17.8 s) and nothing on our usual 45 files. A Latin kerning step («Misso uri») is still taken out on any page whose
+   operator list is fetched for another reason, and always in PDF->Word / Excel, which have it anyway. */
 function mayNeedSpaceFix(content) {
   const st = dropFakeSpaces.fonts || {};
-  return content.items.some(it => it.fontName && typeof it.str === 'string' && /\S \S/.test(it.str) && /[؀-ۿ]/.test(it.str) &&
-    (st[it.fontName] === 'drop' || !(st[it.fontName] >= 3)));
+  return content.items.some(it => it.fontName && typeof it.str === 'string' && /\S \S/.test(it.str) &&
+    (/[؀-ۿ]/.test(it.str) ? (st[it.fontName] === 'drop' || !(st[it.fontName] >= 3)) : /(?:^|\s)\p{L} \p{L}(?:\s|$)/u.test(it.str)));
 }
 
 /* a zero-width glyph belongs to the letter it is drawn over */
