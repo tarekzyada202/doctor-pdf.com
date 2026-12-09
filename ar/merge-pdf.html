@@ -438,6 +438,7 @@ html[lang="en"] .priv-cta .ar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
 <script src="/js/pdf-unlock.js?v=20261009a"></script>
+<script src="/js/dpdf-continue.js?v=20261207a"></script>
 <script>
 var THUMB_W=120;
 var ZOOM_STEPS=[0.5,0.75,1,1.25,1.5,2,2.5,3];
@@ -1097,12 +1098,12 @@ async function doMerge(){
     setProgress(95,tr('T_pSave'));
     var out=await merged.save();
     var url=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
-    var name='merged_'+Date.now()+'.pdf';
+    var name=DpdfContinue.outName(S.files[S.pages[0].fi].name,'_merged');
     var dl=document.getElementById('downloadLink');
     dl.href=url;dl.download=name;dl.textContent='📥 '+name;
     document.getElementById('resultWrap').style.display='flex';
     setProgress(100,tr('T_pDone'));
-    setTimeout(function(){var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);},350);
+    setTimeout(function(){var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);DpdfContinue.offer(out,name,{from:'merge-pdf',anchor:dl});},350);
     if(typeof gtag!=='undefined')gtag('event','pdf_merged',{event_category:'PDF Tools',value:S.pages.length});
   }catch(err){dpToast((dpAr()?'خطأ: ':'Error: ')+err.message,'error');console.error(err);}
   document.getElementById('actionBtn').disabled=false;
@@ -1242,6 +1243,7 @@ function boot(){
   /* file input */
   var fi=document.getElementById('pdfInput');
   fi.onchange=function(){if(this.files&&this.files.length)loadFiles(Array.from(this.files));this.value='';};
+  DpdfContinue.accept(function(f){return loadFiles([f]);});   /* a file handed over by another tool (js/dpdf-continue.js) */
   document.getElementById('uploadZone').onclick=function(){fi.click();};
   document.getElementById('emptyState').onclick=function(){fi.click();};
   document.getElementById('addMoreBtn').onclick=function(){fi.click();};

@@ -490,6 +490,7 @@ body.ed-open{overflow:hidden}
 <script src="/js/img-codecs.js?v=20260915b"></script>
 <script src="/js/doc-scan.js?v=20261205a"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
+<script src="/js/dpdf-continue.js?v=20261207a"></script>
 
 <script>
 // ══════════════════════════════════════════
@@ -1255,6 +1256,7 @@ async function convertToPDF() {
     a.href = url;
     a.download = (EL('filenameInput').value.trim().replace(/\.pdf$/i, '') || ('scan-' + todayStr())) + '.pdf';
     a.click();
+    DpdfContinue.offer(bytes,a.download,{from:'scan-to-pdf',anchor:EL('convertBtn')});
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     showToast(tr('T_done'), 'success');
     track('scan_to_pdf', {

@@ -442,6 +442,7 @@ html[lang="en"] .priv-cta .ar{display:none}
 
 <script src="/js/img-codecs.js?v=20260915b"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
+<script src="/js/dpdf-continue.js?v=20261207a"></script>
 
 <script>
 // ══════════════════════════════════════════
@@ -892,6 +893,7 @@ async function convertToPDF() {
     a.href = url;
     a.download = fname;
     a.click();
+    DpdfContinue.offer(pdfBytes,fname,{from:'image-to-pdf',anchor:document.getElementById('convertBtn')});
     URL.revokeObjectURL(url);
 
     showToast(tr('T_done'), 'success');

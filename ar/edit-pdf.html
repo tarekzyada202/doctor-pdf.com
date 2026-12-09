@@ -448,6 +448,7 @@ html[lang="en"] .help-cta .ar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
 <script src="/js/pdf-unlock.js?v=20261009a"></script>
+<script src="/js/dpdf-continue.js?v=20261207a"></script>
 <script src="/js/ar-text.js?v=20261207a"></script>
 <script src="/js/form-fill.js?v=20261002a"></script>
 <script>
@@ -1118,11 +1119,11 @@ async function drawObjPdf(out,page,H,o,getFont){
 function finishSave(bytes){
   const blob=new Blob([bytes],{type:'application/pdf'});
   const url=URL.createObjectURL(blob);
-  const a=document.getElementById('downloadLink');a.href=url;a.download=(pdfFile.name.replace(/\.pdf$/i,'')||'document')+'-edited.pdf';
+  const a=document.getElementById('downloadLink');a.href=url;a.download=DpdfContinue.outName(pdfFile.name,'_edited');
   document.getElementById('resultWrap').style.display='block';a.style.display='block';
   setProgress(100,tr('T_resultTitle'));gtag('event','edit_pdf');
   setTimeout(()=>{document.getElementById('progressWrap').style.display='none';},600);
-  document.body.appendChild(a);a.click();
+  a.click();DpdfContinue.offer(bytes,a.download,{from:'edit-pdf',anchor:a});
   document.getElementById('saveBtn').disabled=false;
 }
 /* form export: fill AcroForm on the original doc (copyPages drops form fields) + draw annotations on it */
@@ -1198,6 +1199,7 @@ function boot(){
   buildSwatches();
   const fi=document.getElementById('fileInput');
   fi.onchange=function(){if(this.files&&this.files[0])loadPDF(this.files[0]);};
+  DpdfContinue.accept(function(f){return loadPDF(f);});   /* a file handed over by another tool (js/dpdf-continue.js) */
   document.getElementById('dropzone').onclick=()=>fi.click();
   document.getElementById('saveBtn').onclick=doSave;
   document.getElementById('resetBtn').onclick=resetTool;

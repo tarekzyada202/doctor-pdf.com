@@ -316,6 +316,7 @@ html[lang="en"] .priv-cta .ar{display:none}
 <input type="file" id="pdfInput" accept=".pdf" style="position:fixed;top:-9999px;left:-9999px">
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
+<script src="/js/dpdf-continue.js?v=20261207a"></script>
 <script>
 var S={file:null};
 var lang='ar';
@@ -393,12 +394,12 @@ async function doUnlock(){
       throw new Error(tr('T_pwdErr'));
     }
     var url=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
-    var name=S.file.name.replace(/\.pdf$/i,'')+'_unlocked.pdf';
+    var name=DpdfContinue.outName(S.file.name,'_unlocked');
     var dl=document.getElementById('downloadLink');
     dl.href=url;dl.download=name;dl.textContent='📥 '+name;
     document.getElementById('resultWrap').style.display='flex';
     setProgress(100,tr('T_pDone'));
-    setTimeout(function(){var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);},350);
+    setTimeout(function(){var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);DpdfContinue.offer(out,name,{from:'unlock-pdf',anchor:dl});},350);
     if(typeof gtag!=='undefined')gtag('event','pdf_unlocked',{event_category:'PDF Tools'});
   }catch(err){console.error(err);}
   document.getElementById('actionBtn').disabled=false;

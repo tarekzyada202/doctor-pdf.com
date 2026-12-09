@@ -405,6 +405,7 @@ html[lang="en"] .priv-cta .ar{display:none}
 (function(){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token":"e55edcf19fc84aa49ad61fd80da69995"}');document.body.appendChild(s)})();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
+<script src="/js/dpdf-continue.js?v=20261207a"></script>
 
 <script src="/js/ar-text.js?v=20261207a"></script>
 <script src="/js/pdf-layout.js?v=20261204h"></script>
@@ -565,6 +566,7 @@ function bindEvents() {
   document.getElementById('browseBtn').onclick = () => fi.click();
   document.getElementById('dropzone').onclick = (e) => { if(!e.target.closest('#browseBtn')) fi.click(); };
   fi.onchange = (e) => { if(e.target.files[0]) loadPDF(e.target.files[0]); fi.value=''; };
+  DpdfContinue.accept(function(f){return loadPDF(f);});   /* a file handed over by another tool (js/dpdf-continue.js) */
   document.getElementById('changeFileBtn').onclick = () => fi.click();
 
   document.getElementById('downloadBtn').onclick = downloadXlsx;
@@ -1069,6 +1071,7 @@ async function downloadXlsx() {
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     showToast(tr('T_done'), 'success');
     if(typeof gtag!=='undefined') gtag('event','download_xlsx',{event_category:'pdf_to_excel',event_label:document.getElementById('modeSelect').value});
+    DpdfContinue.done();   /* this tool's result is out: the copy handed over by another tool goes (js/dpdf-continue.js) */
   } catch(e) {
     console.error(e);
     showToast(tr('T_errBuild'), 'error');

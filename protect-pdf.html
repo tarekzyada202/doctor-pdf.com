@@ -321,6 +321,7 @@ html[lang="en"] .priv-cta .ar{display:none}
 <input type="file" id="pdfInput" accept=".pdf" style="position:fixed;top:-9999px;left:-9999px">
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
+<script src="/js/dpdf-continue.js?v=20261207a"></script>
 <script>
 var S={file:null};
 var lang=localStorage.getItem('dpdf_lang')||((navigator.language||'').slice(0,2)==='ar'?'ar':'en');
@@ -416,6 +417,7 @@ async function doProtect(){
     setProgress(100,tr('T_pDone'));
     setTimeout(function(){var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);},350);
     if(typeof gtag!=='undefined')gtag('event','pdf_protected',{event_category:'PDF Tools'});
+    DpdfContinue.done();   /* this tool's result is out: the copy handed over by another tool goes (js/dpdf-continue.js) */
   }catch(err){dpToast((lang==='ar'?'خطأ: ':'Error: ')+err.message,'error');console.error(err);}
   document.getElementById('actionBtn').disabled=false;
   setTimeout(function(){document.getElementById('progressWrap').style.display='none';},900);
@@ -491,6 +493,7 @@ function boot(){
   /* file input */
   var fi=document.getElementById('pdfInput');
   fi.onchange=function(){if(this.files&&this.files[0]){loadFile(this.files[0]);this.value='';}};
+  DpdfContinue.accept(function(f){return loadFile(f);});   /* a file handed over by another tool (js/dpdf-continue.js) */
   document.getElementById('uploadZone').onclick=function(){fi.click();};
   document.getElementById('emptyState').onclick=function(){fi.click();};
   document.getElementById('changeFileBtn').onclick=resetTool;

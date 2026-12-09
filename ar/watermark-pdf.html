@@ -396,6 +396,7 @@ html[lang="en"] .priv-cta .ar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
 <script src="/js/pdf-unlock.js?v=20261009a"></script>
+<script src="/js/dpdf-continue.js?v=20261207a"></script>
 
 <script>
 /* ── TRANSLATIONS ── */
@@ -470,6 +471,7 @@ function boot() {
   document.getElementById('dropzone').onclick = (e) => { if(!e.target.closest('#browseBtn')) fi.click(); };
   document.getElementById('changeFBtn').onclick = () => fi.click();
   fi.onchange = e => { if(e.target.files[0]) loadPDF(e.target.files[0]); fi.value=''; };
+  DpdfContinue.accept(function(f){return loadPDF(f);});   /* a file handed over by another tool (js/dpdf-continue.js) */
 
   /* nav */
   document.getElementById('themeBtn').onclick = () => applyTheme(document.documentElement.getAttribute('data-theme')!=='dark');
@@ -745,12 +747,12 @@ async function doWatermark() {
     setProgress(92,'جارٍ الحفظ…');
     const out = await pdf.save();
     const url = URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
-    const fname = fileName.replace(/\.pdf$/i,'')+'_watermarked.pdf';
+    const fname = DpdfContinue.outName(fileName,'_watermarked');
     const dl = document.getElementById('dlLink');
     dl.href = url; dl.download = fname;
     document.getElementById('resultBox').style.display='flex';
     setProgress(100,'تم!');
-    setTimeout(()=>{ const a=document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); document.body.removeChild(a); }, 300);
+    setTimeout(()=>{ const a=document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); document.body.removeChild(a); DpdfContinue.offer(out,fname,{from:'watermark-pdf',anchor:dl}); }, 300);
     toast(tr('T_resultTitle'),'success');
     if(typeof gtag!=='undefined') gtag('event','pdf_watermarked',{event_category:'PDF Tools'});
   } catch(err){ console.error(err); toast('Error: '+err.message,'error'); }

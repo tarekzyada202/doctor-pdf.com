@@ -495,6 +495,7 @@ html[lang="en"] .priv-cta .ar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
 <script src="/js/pdf-unlock.js?v=20261009a"></script>
+<script src="/js/dpdf-continue.js?v=20261207a"></script>
 
 <script>
 const LANGS = {
@@ -606,6 +607,7 @@ function bindEvents() {
   document.getElementById('dropzone').onclick = (e) => { if(!e.target.closest('#browseBtn')) fi.click(); };
   document.getElementById('changeFileBtn2').onclick = ()=>fi.click();
   fi.onchange = (e) => { if(e.target.files[0]) loadPDF(e.target.files[0]); fi.value=''; };
+  DpdfContinue.accept(function(f){return loadPDF(f);});   /* a file handed over by another tool (js/dpdf-continue.js) */
 
   document.getElementById('actionBtn').onclick = doSplit;
   document.getElementById('resetBtn').onclick = resetTool;
@@ -800,8 +802,9 @@ async function extractSelected() {
   const out = await doc.save();
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
-  a.download = S.file.name.replace(/\.pdf$/i,'')+'_extracted.pdf';
+  a.download = DpdfContinue.outName(S.file.name,'_selected');
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  DpdfContinue.offer(out,a.download,{from:'split-pdf'});
   showToast(pages.length+(currentLang==='ar'?' صفحات مستخرجة':' pages extracted'),'success');
   clearSelection();
 }
@@ -1098,8 +1101,9 @@ async function extractSinglePage(i) {
   const out=await doc.save();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
-  a.download=S.file.name.replace(/\.pdf$/i,'')+'_page'+(i+1)+'.pdf';
+  a.download=DpdfContinue.outName(S.file.name,'_page'+(i+1));
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  DpdfContinue.offer(out,a.download,{from:'split-pdf'});
   showToast((currentLang==='ar'?'صفحة مستخرجة ':'Page '+(i+1)+' extracted'),'success');
 }
 
@@ -1149,7 +1153,7 @@ async function doSplit() {
       await copyInto(doc, srcDoc, pages);
       const out = await doc.save();
       const url = URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
-      const fname = baseName+'_selected.pdf';
+      const fname = DpdfContinue.outName(S.file.name,'_selected');
       setProgress(100,'Done!');
       const a=document.createElement('a'); a.href=url; a.download=fname;
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
@@ -1157,6 +1161,7 @@ async function doSplit() {
         currentLang==='ar'?'✅ تم استخراج '+pages.length+' صفحة':'✅ '+pages.length+' pages extracted!',
         url, fname
       );
+      DpdfContinue.offer(out,fname,{from:'split-pdf',anchor:document.getElementById('downloadLink')});
       showToast(currentLang==='ar'?'تم!':'Done!','success');
       if(typeof gtag!=='undefined') gtag('event','pdf_split',{event_category:'PDF Tools',event_label:'selected'});
       return;
@@ -1188,11 +1193,12 @@ async function doSplit() {
       { const idx=[]; for(let k=from;k<=to;k++) idx.push(k); await copyInto(doc, srcDoc, idx); }
       const out=await doc.save();
       const url=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
-      const fname=baseName+'_pages'+(from+1)+'to'+(to+1)+'.pdf';
+      const fname=DpdfContinue.outName(S.file.name,'_pages'+(from+1)+'to'+(to+1));
       setProgress(100,'Done!');
       const _ar=document.createElement('a'); _ar.href=url; _ar.download=fname;
       document.body.appendChild(_ar); _ar.click(); document.body.removeChild(_ar);
       showResult(currentLang==='ar'?'✅ تم!':'✅ Pages extracted!',url,fname);
+      DpdfContinue.offer(out,fname,{from:'split-pdf',anchor:document.getElementById('downloadLink')});
 
     } else {
       const groups=buildGroups(activePages);
@@ -1202,11 +1208,12 @@ async function doSplit() {
         await copyInto(doc, srcDoc, activePages);
         const out=await doc.save();
         const url=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
-        const fname=baseName+'_split.pdf';
+        const fname=DpdfContinue.outName(S.file.name,'_split');
         setProgress(100,'Done!');
         const _a=document.createElement('a'); _a.href=url; _a.download=fname;
         document.body.appendChild(_a); _a.click(); document.body.removeChild(_a);
         showResult(currentLang==='ar'?'✅ تم!':'✅ Done!',url,fname);
+        DpdfContinue.offer(out,fname,{from:'split-pdf',anchor:document.getElementById('downloadLink')});
       } else {
         for(let g=0;g<groups.length;g++){
           setProgress(10+Math.round(g/groups.length*85),'Group '+(g+1)+'…');
