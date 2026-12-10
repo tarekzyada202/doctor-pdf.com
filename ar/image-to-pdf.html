@@ -442,7 +442,7 @@ html[lang="en"] .priv-cta .ar{display:none}
 
 <script src="/js/img-codecs.js?v=20260915b"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
-<script src="/js/dpdf-continue.js?v=20261207a"></script>
+<script src="/js/dpdf-continue.js?v=20261210a"></script>
 
 <script>
 // ══════════════════════════════════════════
@@ -889,7 +889,7 @@ async function convertToPDF() {
     const blob = new Blob([pdfBytes], { type: 'application/pdf' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const fname = (document.getElementById('filenameInput').value.trim() || 'images-converted') + '.pdf';
+    const fname = (document.getElementById('filenameInput').value.trim().replace(/\.pdf$/i, '').trim() || 'images-converted') + '.pdf';
     a.href = url;
     a.download = fname;
     a.click();

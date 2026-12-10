@@ -141,7 +141,8 @@
       from: function (tool) { return ' — from ' + tool; },
       mb: ' MB', kb: ' KB',
       missing: "This file isn't available here any more — if you need it, pick it from your Downloads",
-      writeFailed: "This file is too big for the browser's storage — open the tool and pick it from your Downloads"
+      writeFailed: "This file is too big for the browser's storage — open the tool and pick it from your Downloads",
+      openFailed: "This tool couldn't open the file — pick it from your Downloads"
     },
     ar: {
       title: 'تم تحميل الملف',
@@ -152,7 +153,8 @@
       from: function (tool) { return ' — جاي من «' + tool + '»'; },
       mb: ' ميجا', kb: ' كيلو',
       missing: 'الملف ده مش متاح هنا تاني — لو محتاجه، اختاره من التنزيلات',
-      writeFailed: 'الملف كبير على ذاكرة المتصفح — افتح الأداة واختاره من التنزيلات'
+      writeFailed: 'الملف كبير على ذاكرة المتصفح — افتح الأداة واختاره من التنزيلات',
+      openFailed: 'الأداة ما قدرتش تفتح الملف — اختاره من التنزيلات'
     }
   };
   function lang() { return document.documentElement.lang === 'ar' ? 'ar' : 'en'; }
@@ -168,35 +170,38 @@
 
   /* ── look: one <style>, site colours only, so dark mode follows the page ── */
   var CSS = [
+    '#dpdf-continue,#dpdf-continue-strip,#dpdf-continue-msg,.dpdf-ct-again{--ct-text:var(--text,var(--tx,#1a1a1a));--ct-text2:var(--text2,var(--muted,#555));--ct-border:var(--border,var(--bdr,#e0e0e0));--ct-primary:var(--primary,var(--p,#6366f1));--ct-secondary:var(--secondary,var(--s,#8b5cf6))}',
     '.dpdf-ct-back{position:fixed;inset:0;z-index:100000;background:rgba(15,15,30,.5);display:flex;align-items:center;justify-content:center;padding:16px;overscroll-behavior:contain}',
     '.dpdf-ct-back[hidden]{display:none}',
-    '#dpdf-continue{box-sizing:border-box;width:100%;max-width:640px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;background:var(--bg,#fff);color:var(--text,#1a1a1a);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);padding:18px 18px 14px;text-align:start;line-height:1.5;-webkit-overflow-scrolling:touch}',
+    '#dpdf-continue{box-sizing:border-box;width:100%;max-width:640px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;background:var(--bg,#fff);color:var(--ct-text);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);padding:18px 18px 14px;text-align:start;line-height:1.5;-webkit-overflow-scrolling:touch}',
     '#dpdf-continue *{box-sizing:border-box}',
     '#dpdf-continue .dpdf-ct-head{display:flex;align-items:center;gap:10px}',
     '#dpdf-continue .dpdf-ct-ok{width:32px;height:32px;border-radius:50%;background:var(--success-light,#f0fdf4);color:#16a34a;display:inline-flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0}',
     '#dpdf-continue .dpdf-ct-tt{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}',
-    '#dpdf-continue h2{font-size:17px;font-weight:700;margin:0;padding:0;color:var(--text,#1a1a1a);line-height:1.4}',
-    '#dpdf-continue .dpdf-ct-chip{display:inline-flex;align-items:center;gap:4px;box-sizing:border-box;background:var(--bg3,#f1f1f1);border-radius:20px;padding:2px 10px;font-size:12.5px;color:var(--text2,#555);max-width:100%;min-width:0;overflow:hidden;white-space:nowrap}',
+    '#dpdf-continue h2{font-size:17px;font-weight:700;margin:0;padding:0;color:var(--ct-text);line-height:1.4}',
+    '#dpdf-continue .dpdf-ct-chip{display:inline-flex;align-items:center;gap:4px;box-sizing:border-box;background:var(--bg3,#f1f1f1);border-radius:20px;padding:2px 10px;font-size:12.5px;color:var(--ct-text2);max-width:100%;min-width:0;overflow:hidden;white-space:nowrap}',
     /* a long name is what gets cut: the size and the tool name stay whole */
     '.dpdf-ct-fn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '.dpdf-ct-size,.dpdf-ct-from{flex:none;white-space:nowrap}',
-    '#dpdf-continue .dpdf-ct-x{flex-shrink:0;align-self:flex-start;border:0;background:none;color:var(--text3,#888);font:inherit;font-size:16px;line-height:1;padding:7px 9px;border-radius:6px;cursor:pointer}',
-    '#dpdf-continue .dpdf-ct-x:hover{background:var(--bg3,#f1f1f1);color:var(--text,#1a1a1a)}',
-    '#dpdf-continue .dpdf-ct-q{margin:10px 0 12px;padding:0;font-size:14px;color:var(--text2,#555)}',
-    '#dpdf-continue .dpdf-ct-grp{font-size:12.5px;font-weight:700;color:var(--text3,#888);margin:10px 2px 7px}',
+    '#dpdf-continue .dpdf-ct-x{flex-shrink:0;align-self:flex-start;border:0;background:none;color:var(--ct-text2);font:inherit;font-size:16px;line-height:1;padding:7px 9px;border-radius:6px;cursor:pointer}',
+    '#dpdf-continue .dpdf-ct-x:hover{background:var(--bg3,#f1f1f1);color:var(--ct-text)}',
+    '#dpdf-continue .dpdf-ct-q{margin:10px 0 12px;padding:0;font-size:14px;color:var(--ct-text2)}',
+    '#dpdf-continue .dpdf-ct-grp{font-size:12.5px;font-weight:700;color:var(--ct-text2);margin:10px 2px 7px}',
     '#dpdf-continue .dpdf-ct-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}',
-    '#dpdf-continue .dpdf-ct-tile{display:flex;align-items:center;gap:8px;min-width:0;width:100%;margin:0;border:1px solid var(--border,#e0e0e0);background:var(--bg,#fff);color:var(--text,#1a1a1a);border-radius:9px;padding:8px 9px;cursor:pointer;font:inherit;font-size:13px;line-height:1.35;text-align:start;transition:border-color .15s,background .15s}',
-    '#dpdf-continue .dpdf-ct-tile:hover{border-color:var(--primary,#6366f1);background:var(--primary-light,#eef2ff)}',
-    '#dpdf-continue button:focus-visible{outline:2px solid var(--primary,#6366f1);outline-offset:2px}',
+    '#dpdf-continue .dpdf-ct-tile{display:flex;align-items:center;gap:8px;min-width:0;width:100%;margin:0;border:1px solid var(--ct-border);background:var(--bg,#fff);color:var(--ct-text);border-radius:9px;padding:8px 9px;cursor:pointer;font:inherit;font-size:13px;line-height:1.35;text-align:start;transition:border-color .15s,background .15s}',
+    '#dpdf-continue .dpdf-ct-tile:hover{border-color:var(--ct-primary);background:var(--primary-light,#eef2ff)}',
+    '#dpdf-continue button:focus-visible{outline:2px solid var(--ct-primary);outline-offset:2px}',
     '#dpdf-continue .dpdf-ct-tile[disabled]{opacity:.6;cursor:progress}',
-    '#dpdf-continue .dpdf-ct-ic{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--primary,#6366f1),var(--secondary,#8b5cf6));display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}',
+    '#dpdf-continue .dpdf-ct-ic{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--ct-primary),var(--ct-secondary));display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}',
     '#dpdf-continue .dpdf-ct-ic svg{width:16px;height:16px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}',
     '#dpdf-continue .dpdf-ct-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}',
-    '#dpdf-continue .dpdf-ct-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border,#e0e0e0)}',
+    '#dpdf-continue .dpdf-ct-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--ct-border)}',
     '#dpdf-continue .dpdf-ct-priv{font-size:12.5px;color:#15803d}',
     '[data-theme="dark"] #dpdf-continue .dpdf-ct-priv{color:#4ade80}',
-    '#dpdf-continue .dpdf-ct-done{white-space:nowrap;margin:0;border:1px solid var(--border,#e0e0e0);background:var(--bg,#fff);color:var(--text2,#555);border-radius:8px;padding:7px 16px;font:inherit;font-size:13px;cursor:pointer}',
-    '#dpdf-continue .dpdf-ct-done:hover{background:var(--bg3,#f1f1f1);color:var(--text,#1a1a1a)}',
+    '#dpdf-continue .dpdf-ct-done{white-space:nowrap;margin:0;border:1px solid var(--ct-border);background:var(--bg,#fff);color:var(--ct-text2);border-radius:8px;padding:7px 16px;font:inherit;font-size:13px;cursor:pointer}',
+    '#dpdf-continue .dpdf-ct-err{margin:12px 0 0;padding:9px 12px;border-radius:8px;background:var(--danger-light,#fef2f2);color:#b91c1c;font-size:13px;line-height:1.5}',
+    '[data-theme="dark"] #dpdf-continue .dpdf-ct-err{color:#fca5a5}',
+    '#dpdf-continue .dpdf-ct-done:hover{background:var(--bg3,#f1f1f1);color:var(--ct-text)}',
     '@media (max-width:480px){',
     '.dpdf-ct-back{padding:10px}',
     '#dpdf-continue{padding:14px 12px 12px;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px)}',
@@ -206,7 +211,7 @@
     '#dpdf-continue .dpdf-ct-foot{flex-direction:column-reverse;align-items:stretch;text-align:center}',
     '#dpdf-continue .dpdf-ct-done{padding:10px}',
     '}',
-    '.dpdf-ct-again{display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;max-width:100%;margin:8px 0 0;padding:8px 14px;border:1px solid var(--primary,#6366f1);background:var(--bg,#fff);color:var(--primary,#6366f1);border-radius:8px;font:inherit;font-size:13px;font-weight:600;line-height:1.4;cursor:pointer;text-align:center}',
+    '.dpdf-ct-again{display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;max-width:100%;margin:8px 0 0;padding:8px 14px;border:1px solid var(--ct-primary);background:var(--bg,#fff);color:var(--ct-primary);border-radius:8px;font:inherit;font-size:13px;font-weight:600;line-height:1.4;cursor:pointer;text-align:center}',
     '.dpdf-ct-again:hover{background:var(--primary-light,#eef2ff)}',
     '.dpdf-ct-again[hidden]{display:none}',
     /* the button sits right after its download link: when the page hides that link (split into many files), the button of
@@ -214,12 +219,12 @@
     '[hidden]+.dpdf-ct-again,[style*="display: none"]+.dpdf-ct-again,[style*="display:none"]+.dpdf-ct-again{display:none}',
     '.dpdf-ct-again svg{width:15px;height:15px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}',
     '[dir="rtl"] .dpdf-ct-again svg{transform:scaleX(-1)}',
-    '#dpdf-continue-strip{position:fixed;left:50%;transform:translateX(-50%);z-index:99999;box-sizing:border-box;width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:8px;background:var(--primary-light,#eef2ff);color:var(--text,#1a1a1a);border:1px solid var(--border,#c7d2fe);border-radius:10px;padding:8px 8px 8px 14px;font-size:13.5px;line-height:1.4;box-shadow:0 6px 18px rgba(0,0,0,.12)}',
+    '#dpdf-continue-strip{position:fixed;left:50%;transform:translateX(-50%);z-index:99999;box-sizing:border-box;width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:8px;background:var(--primary-light,#eef2ff);color:var(--ct-text);border:1px solid var(--border,#c7d2fe);border-radius:10px;padding:8px 8px 8px 14px;font-size:13.5px;line-height:1.4;box-shadow:0 6px 18px rgba(0,0,0,.12)}',
     '[dir="rtl"] #dpdf-continue-strip{padding:8px 14px 8px 8px}',
     '#dpdf-continue-strip[hidden]{display:none}',
     '#dpdf-continue-strip .dpdf-ct-st{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap}',
-    '#dpdf-continue-strip button{border:0;background:none;color:var(--text3,#888);cursor:pointer;font:inherit;font-size:14px;line-height:1;padding:4px 6px;border-radius:6px;flex-shrink:0}',
-    '#dpdf-continue-msg{position:fixed;left:12px;right:12px;bottom:18px;margin:0 auto;max-width:460px;z-index:100001;box-sizing:border-box;background:var(--text,#1a1a1a);color:var(--bg,#fff);padding:11px 16px;border-radius:10px;font-size:14px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:center}',
+    '#dpdf-continue-strip button{border:0;background:none;color:inherit;cursor:pointer;font:inherit;font-size:14px;line-height:1;padding:4px 6px;border-radius:6px;flex-shrink:0}',
+    '#dpdf-continue-msg{position:fixed;left:12px;right:12px;bottom:18px;margin:0 auto;max-width:460px;z-index:100001;box-sizing:border-box;background:var(--ct-text);color:var(--bg,#fff);padding:11px 16px;border-radius:10px;font-size:14px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:center}',
     '#dpdf-continue-msg[hidden]{display:none}'
   ].join('\n');
   function css() {
@@ -289,10 +294,11 @@
           return handler(file, meta);
         }).then(function () { settle({ ok: true }); }, function (e) {
           if (window.console && console.warn) console.warn('continue: the tool could not open the file', e);
+          message(t('openFailed'));
           settle({ ok: false, error: String(e && e.message || e) });
         });
       });
-    })['catch'](function (e) { settle({ ok: false, error: String(e && e.message || e) }); });
+    })['catch'](function (e) { missing(String(e && e.message || e)); });
   }
   /* «📄 name — from Merge PDF», under the top bar, for 6 s */
   function strip(meta) {
@@ -303,7 +309,7 @@
     var line = el('span', 'dpdf-ct-st');
     line.appendChild(el('span', '', '📄'));
     line.appendChild(el('bdi', 'dpdf-ct-fn', meta.name));
-    if (meta.from) line.appendChild(el('span', 'dpdf-ct-from', COPY[lang()].from(toolName(meta.from)).replace(/^s+/, '')));
+    if (meta.from) line.appendChild(el('span', 'dpdf-ct-from', COPY[lang()].from(toolName(meta.from)).replace(/^\s+/, '')));
     var x = el('button', '', '✕'); x.type = 'button'; x.setAttribute('aria-label', t('close'));
     x.onclick = function () { s.hidden = true; };
     s.appendChild(line); s.appendChild(x);
@@ -315,7 +321,7 @@
   }
 
   /* ── the window ── */
-  var last = null, back = null, dlg = null, returnTo = null, busy = false, keysOn = false, oldOverflow = '';
+  var last = null, back = null, dlg = null, returnTo = null, busy = false, keysOn = false, oldOverflow = '', goTicket = 0;
   function sizeOf(d) { return d ? (d.byteLength != null ? d.byteLength : d.size || 0) : 0; }
   function bufferOf(d) {
     if (d instanceof ArrayBuffer) return Promise.resolve(d);
@@ -386,6 +392,7 @@
   function close() {
     if (!back || back.hidden) return;
     back.hidden = true;
+    goTicket++; busy = false;   /* a tile still writing: the visitor changed their mind (see go) */
     document.documentElement.style.overflow = oldOverflow;
     if (keysOn) { keysOn = false; window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', stopKeys, true); }
     var again = document.getElementById('dpdf-continue-again');
@@ -413,17 +420,24 @@
   function go(slug, btn) {
     if (busy || !last) return;
     setBusy(true);
-    var id = newId(), src = last;
+    var old = document.getElementById('dpdf-continue-err'); if (old) old.parentNode.removeChild(old);
+    var id = newId(), src = last, mine = ++goTicket;
     bufferOf(src.data).then(function (buf) {
       return api._db.put({ id: id, buf: buf, name: src.name, type: 'application/pdf', from: src.from, t: Date.now() });
     }).then(function () {
+      /* Esc / a click outside while it was writing: stay here, and keep no copy */
+      if (mine !== goTicket) { api._db.del(id)['catch'](function () {}); return; }
       pending(id);
       try { if (typeof window.gtag === 'function') window.gtag('event', 'continue_tool', { from: src.from, to: slug }); } catch (e) {}
       location.href = slug + location.search + '#continue=' + id;
     }, function () {
+      if (mine !== goTicket) return;
       setBusy(false);
+      /* inside the window (it is aria-modal): a toast over the page would cover «No, I'm done» on a phone */
+      var err = el('p', 'dpdf-ct-err', t('writeFailed')); err.id = 'dpdf-continue-err'; err.setAttribute('role', 'alert');
+      var foot = dlg.querySelector('.dpdf-ct-foot'); dlg.insertBefore(err, foot);
       try { btn.focus({ preventScroll: true }); } catch (e) {}
-      message(t('writeFailed'));
+      try { err.scrollIntoView({ block: 'nearest' }); } catch (e) {}
     });
   }
   /* back from the next tool with the browser's Back button: the page may come back as it was left */
