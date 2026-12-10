@@ -436,7 +436,7 @@ html[lang="ar"] .text-block{font-family:var(--font-ar);direction:rtl;text-align:
 <script>
 (function(){var s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon','{"token":"e55edcf19fc84aa49ad61fd80da69995"}');document.body.appendChild(s)})();
 </script>
-<script src="/js/ar-text.js?v=20261207a"></script>
+<script src="/js/ar-text.js?v=20261210c"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 <script src="/js/dpdf-continue.js?v=20261210b"></script>
 <script>/* if /js/dpdf-continue.js did not load (a failed or blocked request) the tool still works, with no window */window.DpdfContinue||(window.DpdfContinue={ready:Promise.resolve(false),outName:function(n,s){n=String(n==null?'':n).replace(/\.pdf$/i,'');if(!n.trim())n='document';if(s&&n.slice(-s.length)!==s)n+=s;return n+'.pdf'},accept:function(){},offer:function(){return Promise.resolve()},done:function(){return Promise.resolve()},forget:function(){},open:function(){}});</script>
@@ -731,7 +731,7 @@ function extractTextFromContent(content) {
     if (arab > 0 && visual) {            /* legacy Arabic stored left->right; restore logical order */
       toks.reverse();
       /* Latin words and numbers read left to right again, never across a cell gap; marks at their ends stay with the Arabic (flipLtrRunsInCells, js/ar-text.js, A-033 / A-040) */
-      flipLtrRunsInCells(toks, t => t.sp ? ' ' : t.s, t => !!t.cut);
+      flipLtrRunsInCells(toks, t => t.sp ? ' ' : t.s, t => !!t.cut, (t, v) => Object.assign({}, t, { s: v }));   /* a piece holding a number and a mark may read in another order (A-048) */
     } else if (pageRtl && cut.some(Boolean) && !/[A-Za-z]/.test(text) && /[0-9]/.test(text)) {
       /* A row of numbers only, cut into cells, on a right-to-left page, whose rightmost cell is drawn before its leftmost:
          its cells read right to left (A-040: «1870 2026-09-10 912/2011» on the Sharjah certificate). The drawing order

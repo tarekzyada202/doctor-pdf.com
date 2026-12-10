@@ -450,7 +450,7 @@ html[lang="en"] .help-cta .ar{display:none}
 <script src="/js/pdf-unlock.js?v=20261009a"></script>
 <script src="/js/dpdf-continue.js?v=20261210b"></script>
 <script>/* if /js/dpdf-continue.js did not load (a failed or blocked request) the tool still works, with no window */window.DpdfContinue||(window.DpdfContinue={ready:Promise.resolve(false),outName:function(n,s){n=String(n==null?'':n).replace(/\.pdf$/i,'');if(!n.trim())n='document';if(s&&n.slice(-s.length)!==s)n+=s;return n+'.pdf'},accept:function(){},offer:function(){return Promise.resolve()},done:function(){return Promise.resolve()},forget:function(){},open:function(){}});</script>
-<script src="/js/ar-text.js?v=20261207a"></script>
+<script src="/js/ar-text.js?v=20261210c"></script>
 <script src="/js/form-fill.js?v=20261002a"></script>
 <script>
 const LANGS={
@@ -902,7 +902,7 @@ function sampleTextColor(p,run){
 function arabicLineText(toks){
   if(toks.filter(t=>!t.sp).length<2)return toks;
   const r=toks.slice().reverse();
-  flipLtrRuns(r,t=>t.sp?' ':t.s);   /* Latin words and numbers read left to right again; marks at their ends stay with the Arabic (flipLtrRuns, js/ar-text.js, A-033) */
+  flipLtrRuns(r,t=>t.sp?' ':t.s,(t,v)=>Object.assign({},t,{s:v}));   /* Latin words and numbers read left to right again; marks at their ends stay with the Arabic (flipLtrRuns, js/ar-text.js, A-033); two numbers with a mark between them read right to left (A-048) */
   return r;
 }
 async function extractTextRuns(p){

@@ -402,8 +402,10 @@ function fixTypedSpaces(chunks, spaceAt, fsKey) {
    right beside a number (no gap) is part of the number by the same rules, so it turns with it ("%10" stays "%10").
    (Left as drawn: two numbers with a space between them, "000 150" for a typed "150 000" - the page looks the same
    whether Word turned them round or the writer had already fixed them with a hidden direction mark.)
-   flipLtrRuns(list, textOf) - list in reading order; textOf(item) gives its text (a space for a gap). Changes list in place. */
-function flipLtrRuns(list, textOf) {
+   flipLtrRuns(list, textOf, setText) - list in reading order; textOf(item) gives its text (a space for a gap). Changes list
+   in place. setText(item, text) returns the item with a new text (optional: without it a piece's own text is never
+   reordered, see numberRunOrder). */
+function flipLtrRuns(list, textOf, setText) {
   const txt = list.map(x => textOf(x) || '');
   const kind = txt.map(s => /[؀-ۿ]/.test(s) ? 'R' : /[A-Za-z0-9]/.test(s) ? 'L' : 'N');
   const num = k => k >= 0 && k < list.length && kind[k] === 'L' && /[0-9]/.test(txt[k]);
@@ -413,10 +415,78 @@ function flipLtrRuns(list, textOf) {
     if (kind[i] !== 'L') { i++; continue; }
     let last = i, j = i + 1;
     for (; j < list.length && kind[j] !== 'R'; j++) if (kind[j] === 'L') last = j;
-    const seg = list.slice(i, last + 1).reverse();
-    for (let k = 0; k < seg.length; k++) list[i + k] = seg[k];
+    const seg = list.slice(i, last + 1), nr = numberRunOrder(txt.slice(i, last + 1));   /* two numbers and a mark between them (A-048) */
+    if (nr && (setText || nr.texts.every((t, k) => t === txt[i + k]))) {
+      nr.order.forEach((o, k) => { list[i + k] = nr.texts[o] === txt[i + o] ? seg[o] : setText(seg[o], nr.texts[o]); });
+    } else {
+      seg.reverse();
+      for (let k = 0; k < seg.length; k++) list[i + k] = seg[k];
+    }
     i = j;
   }
+}
+
+/* ── Two numbers and a mark between them inside a right-to-left line (A-048) ────────────────────────────────
+   The novel «جمنون» writes «بدأت عام 1429 هـ- 2009 وانتهت 1435- 2015». Word draws it by the Unicode bidi rules (UAX #9):
+   a mark between two numbers takes the direction of the Arabic line (N1: numbers count as right-to-left for the marks
+   around them), unless it is ONE separator touching both numbers (W4: "2026-09-10", "1,250.5", "10:30" are one number).
+   So the page shows, left to right, "2015 -1435" and "2009 -" + "ه": read right to left that is «1435- 2015» and «ه- 2009».
+   flipLtrRuns turned the whole run round («2015 -1435»), and a piece holding a number and a mark ("2009 -", made by the
+   Calibri repair, or by pdf.js from one run of glyphs) stayed as drawn («ه2009 -»). Chrome's engine gives «-1435 2015».
+   Which way a mark between two numbers was typed shows in what it is glued to: glued to the number on its LEFT on the page
+   ("12, 34") it was written left to right and the run stays as it is; glued to the number on its right ("2015 -1435") or
+   to neither ("12 - 14"), the numbers are two and read right to left. Left as before: digit groups with spaces only
+   ("150 000", A-033), marks glued to a number at the ends of a run ("(12)", "%10"), any run with a letter of any script
+   - Latin, Greek «α», «Ø» - (the rules then depend on what comes before, W7), and any run where a bracket or a quote would
+   move. Measured on 44 files: 277 lines changed, all reorders; read against the drawn pages they are ranges and ratios now
+   read from the right («1946 - 1964م», «من 0 : 1», «النسبة 2 : 1»), chapter-figure numbers («شكل 1- 17»), a label's colon
+   or a sentence's full stop on its side («سنة التأسيس: 1949», «العام 1949 .»). The output is the text the writer typed:
+   shown right to left (Word, a text box) it looks like the page. Where the writer typed a number backwards so the page
+   looks left to right (an ISBN «8 – 66 – 6818- 977- 978», an equation cut at a line end «( = 0.16+0.3»), that is what
+   comes out.
+   numberRunOrder(texts) - texts: one run's pieces in reading order, each piece's text as drawn (left to right). Returns
+   null (turn the run round as before) or { order, texts }: the pieces in reading order and each piece's text. */
+function numberRunOrder(texts) {
+  if (!texts.some(s => /[0-9]/.test(s)) || texts.some(s => !s || /\p{L}/u.test(s))) return null;
+  const V = [];                                         /* the run's characters as drawn, left to right, with their piece */
+  for (let k = texts.length - 1; k >= 0; k--) for (const c of texts[k]) V.push({ c: c, o: k });
+  const dig = c => c >= '0' && c <= '9', sp = c => /\s/.test(c);
+  const units = [];                                     /* [from, to] in V: what reads left to right */
+  for (let p = 0; p < V.length; p++) {
+    if (!dig(V[p].c)) continue;
+    let e = p; while (e + 1 < V.length && dig(V[e + 1].c)) e++;
+    const u = units[units.length - 1];
+    if (u) {
+      const gap = V.slice(u[1] + 1, p).map(x => x.c).join('');
+      /* no space (one number: W4), spaces only (digit groups), or a mark glued to the left number: one unit, as before */
+      if (!/\s/.test(gap) || !/\S/.test(gap) || !sp(gap[0])) { u[1] = e; p = e; continue; }
+    }
+    units.push([p, e]); p = e;
+  }
+  if (units.length < 2 && units[0][0] === 0 && units[0][1] === V.length - 1) return null;
+  /* a mark glued to the first or last number (no space between) stays with it; past a space it is the line's */
+  const f = units[0], l = units[units.length - 1];
+  while (f[0] > 0 && !sp(V[f[0] - 1].c)) f[0]--;
+  while (l[1] < V.length - 1 && !sp(V[l[1] + 1].c)) l[1]++;
+  const lvl = V.map(() => 1);
+  units.forEach(u => { for (let p = u[0]; p <= u[1]; p++) lvl[p] = 2; });
+  if (lvl.every(v => v === 2)) return null;
+  if (V.some((x, p) => lvl[p] === 1 && /[()[\]{}<>«»‹›“”„"'‘’﴾﴿]/.test(x.c))) return null;   /* brackets and quotes: never moved here */
+  /* reading order: the run turned round, each unit then read left to right */
+  const R = [];
+  for (let p = V.length - 1; p >= 0;) {
+    if (lvl[p] === 1) { R.push(V[p]); p--; continue; }
+    let s = p; while (s > 0 && lvl[s - 1] === 2) s--;
+    for (let q = s; q <= p; q++) R.push(V[q]);
+    p = s - 1;
+  }
+  const order = [], out = texts.map(() => '');
+  for (let p = 0; p < R.length; p++) {
+    const o = R[p].o;
+    if (!p || R[p - 1].o !== o) { if (order.includes(o)) return null; order.push(o); }   /* a piece split in two: leave the run */
+    out[o] += R[p].c;
+  }
+  return { order: order, texts: out };
 }
 
 /* ── Table cells inside one line (A-039 / A-040) ──────────────────────────────────────────────────────
@@ -427,7 +497,7 @@ function flipLtrRuns(list, textOf) {
    48 test files (other-readers/cell-gaps.js): 2,005 Arabic lines and 155 lines without Arabic hold such a gap.
    cellCuts(pieces, fsKey) - one line's pieces left to right ({ str, x, w }); cut[i] is true when a new cell starts at
      pieces[i] (never at a space or harakat piece).
-   flipLtrRunsInCells(list, textOf, isCut) - flipLtrRuns for each cell of a line already in reading order; isCut(item)
+   flipLtrRunsInCells(list, textOf, isCut, setText) - flipLtrRuns for each cell of a line already in reading order; isCut(item)
      marks the separators. A run of Latin words and numbers never reaches across a cell gap: in an Arabic table row the
      amount and the yield of two cells read in column order ("الإيجار 205,788 6.81%"), not "الإيجار 6.81% 205,788".
    pageReadsRtl(content) - the page holds more Arabic letters than Latin ones. */
@@ -441,11 +511,11 @@ function cellCuts(pieces, fsKey) {
   });
   return cut;
 }
-function flipLtrRunsInCells(list, textOf, isCut) {
+function flipLtrRunsInCells(list, textOf, isCut, setText) {
   let s = 0;
   for (let k = 0; k <= list.length; k++) {
     if (k < list.length && !isCut(list[k])) continue;
-    if (k > s) { const seg = list.slice(s, k); flipLtrRuns(seg, textOf); for (let m = 0; m < seg.length; m++) list[s + m] = seg[m]; }
+    if (k > s) { const seg = list.slice(s, k); flipLtrRuns(seg, textOf, setText); for (let m = 0; m < seg.length; m++) list[s + m] = seg[m]; }
     s = k + 1;
   }
 }

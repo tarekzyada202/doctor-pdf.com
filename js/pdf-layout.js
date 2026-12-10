@@ -84,7 +84,7 @@ function bidiCellText(frs) {
   }
   if (ar > 0 && cvis) {
     toks.reverse();
-    flipLtrRuns(toks, x => x);   /* Latin words and numbers read left to right again; marks at their ends stay with the Arabic (flipLtrRuns, js/ar-text.js, A-033) */
+    flipLtrRuns(toks, x => x, (x, v) => v);   /* Latin words and numbers read left to right again; marks at their ends stay with the Arabic (flipLtrRuns, js/ar-text.js, A-033); two numbers with a mark between them read right to left (A-048) */
   }
   return toks.join('').replace(/\s+/g, ' ').trim();
 }
@@ -262,7 +262,8 @@ function fixVisualArabic(line) {
   /* reverse to logical base-RTL order (rightmost chunk reads first) */
   const r = src.sort((a,b)=>(typeof b.x==='number'?b.x:-Infinity)-(typeof a.x==='number'?a.x:-Infinity));
   /* bidi: Latin words and numbers read left to right again, never across a cell gap; marks at their ends stay with the Arabic (flipLtrRunsInCells, js/ar-text.js, A-033 / A-040) */
-  if (typeof flipLtrRunsInCells === 'function') flipLtrRunsInCells(r, x => x.str, x => !!x.cut); else flipLtrRuns(r, x => x.str);
+  const setStr = (x, v) => Object.assign({}, x, { str: v });   /* a piece holding a number and a mark may read in another order (A-048) */
+  if (typeof flipLtrRunsInCells === 'function') flipLtrRunsInCells(r, x => x.str, x => !!x.cut, setStr); else flipLtrRuns(r, x => x.str, setStr);
   /* two cells never touch. A piece that carries its own space at its end («AL ATEEN VILLA ») keeps it on its far side once
      the line is turned round, and the cell after it no longer reaches across to be turned with it, so «296» and «AL» met:
      «296AL ATEEN VILLA» (the user's account statement, 2026-12-03, right after A-040). A cell start with no space on
