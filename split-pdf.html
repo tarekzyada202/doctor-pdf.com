@@ -495,7 +495,8 @@ html[lang="en"] .priv-cta .ar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
 <script src="/js/pdf-unlock.js?v=20261009a"></script>
-<script src="/js/dpdf-continue.js?v=20261210a"></script>
+<script src="/js/dpdf-continue.js?v=20261210b"></script>
+<script>/* if /js/dpdf-continue.js did not load (a failed or blocked request) the tool still works, with no window */window.DpdfContinue||(window.DpdfContinue={ready:Promise.resolve(false),outName:function(n,s){n=String(n==null?'':n).replace(/\.pdf$/i,'');if(!n.trim())n='document';if(s&&n.slice(-s.length)!==s)n+=s;return n+'.pdf'},accept:function(){},offer:function(){return Promise.resolve()},done:function(){return Promise.resolve()},forget:function(){},open:function(){}});</script>
 
 <script>
 const LANGS = {
@@ -804,7 +805,7 @@ async function extractSelected() {
   a.href = URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
   a.download = DpdfContinue.outName(S.file.name,'_selected');
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  DpdfContinue.offer(out,a.download,{from:'split-pdf'});
+  DpdfContinue.offer(out,a.download,{from:'split-pdf',anchor:document.getElementById('actionBtn')});
   showToast(pages.length+(currentLang==='ar'?' صفحات مستخرجة':' pages extracted'),'success');
   clearSelection();
 }
@@ -1015,7 +1016,7 @@ function makeOverlay(i) {
     delBtn.onclick=(e)=>{ e.stopPropagation(); toggleDelete(i); };
     const extBtn = document.createElement('button');
     extBtn.className='ov-btn ov-ext'; extBtn.textContent='⬇ '+tr('T_extract');
-    extBtn.onclick=(e)=>{ e.stopPropagation(); extractSinglePage(i); };
+    extBtn.onclick=(e)=>{ e.stopPropagation(); extractSinglePage(i, extBtn); };
     ov.appendChild(delBtn); ov.appendChild(extBtn);
   } else {
     const restBtn = document.createElement('button');
@@ -1093,7 +1094,7 @@ function toggleDelete(i) {
   updatePageEl(i); updateStats(); updateSelectionUI();
 }
 
-async function extractSinglePage(i) {
+async function extractSinglePage(i, btn) {
   if(!S.pdfBytes) return;
   const src=await DpdfUnlock.load(S.pdfBytes);
   const doc=await PDFLib.PDFDocument.create();
@@ -1103,7 +1104,8 @@ async function extractSinglePage(i) {
   a.href=URL.createObjectURL(new Blob([out],{type:'application/pdf'}));
   a.download=DpdfContinue.outName(S.file.name,'_page'+(i+1));
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  DpdfContinue.offer(out,a.download,{from:'split-pdf'});
+  /* the window once per file; after "No, I'm done" the next pages only move the continue button (js/dpdf-continue.js, quiet) */
+  DpdfContinue.offer(out,a.download,{from:'split-pdf',anchor:document.getElementById('actionBtn'),focus:btn,quiet:true});
   showToast((currentLang==='ar'?'صفحة مستخرجة ':'Page '+(i+1)+' extracted'),'success');
 }
 

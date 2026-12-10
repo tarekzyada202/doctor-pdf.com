@@ -7,6 +7,10 @@
      DpdfContinue.accept(function (file, meta) { loadPDF(file); });            // in boot(), a tool that takes a PDF
      DpdfContinue.offer(bytes, name, {from: 'merge-pdf', anchor: downloadEl});  // right after its auto-download
      DpdfContinue.outName(inName, '_merged')                                     // the name of the file it writes
+   More offer options: focus = the button that made this result (it gets the focus back when the window closes);
+   quiet = true: once the visitor closed the window without picking a tool, later quiet results of the same file do not
+   open it (the "continue" button by the anchor still does) — split's "extract this page" uses both.
+   If this file does not load, the stand-in each page has right after its <script> tag keeps the tool working, with no window.
 
    How a file travels: a tile click writes {id, buf, name, type, from, t} to IndexedDB and opens
    <tool><location.search>#continue=<id>. The next page reads it and KEEPS it (a refresh or a failed step hands the same
@@ -118,9 +122,10 @@
   };
 
   /* the storage probe: open, write a tiny record, delete it. Any failure (private mode, blocked storage) → false, and
-     the page works as it did before A-047: no window, no "continue" button. */
+     the page works as it did before A-047: no window, no "continue" button. A busy phone can take seconds to open its
+     storage, so the probe waits up to 30 s (at 4 s it gave up and dropped a file that had come from another tool). */
   var ready = new Promise(function (res) {
-    var timer = setTimeout(function () { res(false); }, 4000);
+    var timer = setTimeout(function () { res(false); }, 30000);
     var finish = function (v) { clearTimeout(timer); res(v); };
     try {
       if (!window.indexedDB || !window.crypto || !crypto.getRandomValues) { finish(false); return; }
@@ -171,7 +176,7 @@
   /* ── look: one <style>, site colours only, so dark mode follows the page ── */
   var CSS = [
     '#dpdf-continue,#dpdf-continue-strip,#dpdf-continue-msg,.dpdf-ct-again{--ct-text:var(--text,var(--tx,#1a1a1a));--ct-text2:var(--text2,var(--muted,#555));--ct-border:var(--border,var(--bdr,#e0e0e0));--ct-primary:var(--primary,var(--p,#6366f1));--ct-secondary:var(--secondary,var(--s,#8b5cf6))}',
-    '.dpdf-ct-back{position:fixed;inset:0;z-index:100000;background:rgba(15,15,30,.5);display:flex;align-items:center;justify-content:center;padding:16px;overscroll-behavior:contain}',
+    '.dpdf-ct-back{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:100000;background:rgba(15,15,30,.5);display:flex;align-items:center;justify-content:center;padding:16px;overscroll-behavior:contain}',
     '.dpdf-ct-back[hidden]{display:none}',
     '#dpdf-continue{box-sizing:border-box;width:100%;max-width:640px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;background:var(--bg,#fff);color:var(--ct-text);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.3);padding:18px 18px 14px;text-align:start;line-height:1.5;-webkit-overflow-scrolling:touch}',
     '#dpdf-continue *{box-sizing:border-box}',
@@ -321,7 +326,7 @@
   }
 
   /* ── the window ── */
-  var last = null, back = null, dlg = null, returnTo = null, busy = false, keysOn = false, oldOverflow = '', goTicket = 0;
+  var last = null, back = null, dlg = null, returnTo = null, busy = false, keysOn = false, oldOverflow = '', goTicket = 0, quietShut = false;
   function sizeOf(d) { return d ? (d.byteLength != null ? d.byteLength : d.size || 0) : 0; }
   function bufferOf(d) {
     if (d instanceof ArrayBuffer) return Promise.resolve(d);
@@ -393,6 +398,7 @@
     if (!back || back.hidden) return;
     back.hidden = true;
     goTicket++; busy = false;   /* a tile still writing: the visitor changed their mind (see go) */
+    if (last && last.quiet) quietShut = true;   /* closed without a tool: the next quiet results of this file stay quiet */
     document.documentElement.style.overflow = oldOverflow;
     if (keysOn) { keysOn = false; window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', stopKeys, true); }
     var again = document.getElementById('dpdf-continue-again');
@@ -450,6 +456,7 @@
   function forget() {
     if (!last) return;
     last = null;
+    quietShut = false;
     close();
     var b = document.getElementById('dpdf-continue-again');
     if (b) b.hidden = true;
@@ -484,9 +491,9 @@
       var step = ok && gone ? db.del(gone)['catch'](function () {}) : Promise.resolve();
       return step.then(function () {
         if (!ok || !data) return;
-        last = { data: data, name: String(name || 'document.pdf'), from: String(opts.from || ''), anchor: opts.anchor || null, size: sizeOf(data) };
+        last = { data: data, name: String(name || 'document.pdf'), from: String(opts.from || ''), anchor: opts.anchor || null, size: sizeOf(data), quiet: !!opts.quiet };
         return new Promise(function (res) {
-          whenBody(function () { againButton(last.anchor); open(null); res(); });
+          whenBody(function () { againButton(last.anchor); if (!(last.quiet && quietShut)) open(opts.focus || null); res(); });
         });
       });
     });

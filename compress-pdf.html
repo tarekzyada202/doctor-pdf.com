@@ -443,7 +443,8 @@ html[lang="en"] .priv-cta .ar{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
 <script src="/js/pdf-unlock.js?v=20261009a"></script>
-<script src="/js/dpdf-continue.js?v=20261210a"></script>
+<script src="/js/dpdf-continue.js?v=20261210b"></script>
+<script>/* if /js/dpdf-continue.js did not load (a failed or blocked request) the tool still works, with no window */window.DpdfContinue||(window.DpdfContinue={ready:Promise.resolve(false),outName:function(n,s){n=String(n==null?'':n).replace(/\.pdf$/i,'');if(!n.trim())n='document';if(s&&n.slice(-s.length)!==s)n+=s;return n+'.pdf'},accept:function(){},offer:function(){return Promise.resolve()},done:function(){return Promise.resolve()},forget:function(){},open:function(){}});</script>
 
 <script>
 // ══════════════════════════════════════════
@@ -823,6 +824,7 @@ async function compressPDF() {
 
     // Auto-download if we actually saved space
     if(winner.size < origSize) {
+      dlBtn.onclick = null;
       setTimeout(() => {
         const a = document.createElement('a');
         a.href=url; a.download=fname;
@@ -830,6 +832,9 @@ async function compressPDF() {
         DpdfContinue.offer(winner.data,fname,{from:'compress-pdf',anchor:dlBtn});
       }, 350);
       showToast(tr('T_done'), 'success');
+    } else {
+      /* nothing smaller came out, so nothing downloads by itself: the other tools are offered after the visitor's own Download click */
+      dlBtn.onclick = () => { dlBtn.onclick = null; DpdfContinue.offer(winner.data,fname,{from:'compress-pdf',anchor:dlBtn}); };
     }
 
     if(typeof gtag!=='undefined') gtag('event','pdf_compressed',{event_category:'PDF Tools',value:saved});
@@ -858,6 +863,7 @@ function resetTool() {
   document.getElementById('resultArea').style.display = 'none';
   document.getElementById('compressBtn').disabled = true;
   document.getElementById('downloadBtn').style.display = 'none';
+  document.getElementById('downloadBtn').onclick = null;
   document.getElementById('resetBtn').style.display = 'none';
   document.getElementById('progressWrap').style.display = 'none';
   document.getElementById('progressFill').style.width = '0';
