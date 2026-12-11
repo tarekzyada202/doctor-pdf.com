@@ -189,6 +189,13 @@ html:not(.touch) .page-card{cursor:grab}
 .ed-dot:focus-visible::after{box-shadow:0 0 0 4px #a5b4fc}
 .ed-dot.active{cursor:grabbing}
 .ed-dot.active::after{background:#6366f1}
+/* a handle in the middle of each side: drag it to move the whole side (both its corners) */
+.ed-edge{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:transparent;cursor:move;touch-action:none;-webkit-tap-highlight-color:transparent}
+.ed-edge::after{content:'';position:absolute;left:7px;top:16px;width:30px;height:12px;border-radius:6px;box-sizing:border-box;border:3px solid #fff;background:rgba(99,102,241,.6);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.45)}
+.ed-edge:focus{outline:none}
+.ed-edge:focus-visible::after{box-shadow:0 0 0 4px #a5b4fc}
+.ed-edge.active::after{background:#6366f1}
+.ed-edge.short{visibility:hidden}
 .ed-loupe{position:absolute;top:12px;left:12px;width:110px;height:110px;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 18px rgba(0,0,0,.55);background:#000;display:none;pointer-events:none}
 .ed-busy{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(15,15,18,.72);font-size:14px;color:#e4e4e7}
 .ed-busy.show{display:flex}
@@ -446,6 +453,10 @@ body.ed-open{overflow:hidden}
   <div class="ed-stage" id="edStage">
     <canvas class="ed-canvas" id="edCanvas"></canvas>
     <svg class="ed-svg" id="edSvg"><path id="edShade" fill="rgba(0,0,0,.5)" fill-rule="evenodd" d=""/><polygon id="edPoly" fill="none" stroke="#818cf8" stroke-width="2.5" stroke-linejoin="round" points=""/></svg>
+    <button class="ed-edge" type="button" data-e="0" aria-label="Top side"></button>
+    <button class="ed-edge" type="button" data-e="1" aria-label="Right side"></button>
+    <button class="ed-edge" type="button" data-e="2" aria-label="Bottom side"></button>
+    <button class="ed-edge" type="button" data-e="3" aria-label="Left side"></button>
     <button class="ed-dot" type="button" data-i="0" aria-label="Top-left corner"></button>
     <button class="ed-dot" type="button" data-i="1" aria-label="Top-right corner"></button>
     <button class="ed-dot" type="button" data-i="2" aria-label="Bottom-right corner"></button>
@@ -523,6 +534,7 @@ const LANGS = {
     T_edBad:'The shape is crossed or bent inward — put each dot on a corner of the paper.',
     T_edReading:'Reading the photo…', T_edWorking:'Straightening the page…',
     T_dotTL:'Top-left corner', T_dotTR:'Top-right corner', T_dotBR:'Bottom-right corner', T_dotBL:'Bottom-left corner',
+    T_edgeT:'Top side', T_edgeR:'Right side', T_edgeB:'Bottom side', T_edgeL:'Left side',
     T_edit:'Edit corners', T_up:'Move up', T_down:'Move down', T_remove:'Remove', T_pageWord:'Page', T_asPhoto:'As photo',
     T_dropHere:'Drop photos here',
     T_processing:'Page', T_finishing:'Finishing…',
@@ -589,6 +601,7 @@ const LANGS = {
     T_edBad:'الشكل متقاطع أو منحنٍ للداخل — ضع كل نقطة على ركن من أركان الورقة.',
     T_edReading:'جارٍ قراءة الصورة…', T_edWorking:'جارٍ فرد الصفحة…',
     T_dotTL:'الركن العلوي الأيسر', T_dotTR:'الركن العلوي الأيمن', T_dotBR:'الركن السفلي الأيمن', T_dotBL:'الركن السفلي الأيسر',
+    T_edgeT:'الضلع العلوي', T_edgeR:'الضلع الأيمن', T_edgeB:'الضلع السفلي', T_edgeL:'الضلع الأيسر',
     T_edit:'تعديل الأركان', T_up:'تحريك لأعلى', T_down:'تحريك لأسفل', T_remove:'حذف', T_pageWord:'صفحة', T_asPhoto:'كما هي',
     T_dropHere:'أفلت الصور هنا',
     T_processing:'صفحة', T_finishing:'جارٍ الإنهاء…',
@@ -677,6 +690,10 @@ function applyLang(lang) {
     const d = document.querySelector('.ed-dot[data-i="' + i + '"]');
     if (d) d.setAttribute('aria-label', tr(k));
   });
+  ['T_edgeT', 'T_edgeR', 'T_edgeB', 'T_edgeL'].forEach((k, i) => {
+    const d = document.querySelector('.ed-edge[data-e="' + i + '"]');
+    if (d) d.setAttribute('aria-label', tr(k));
+  });
   setLabels();
 }
 function tr(key) { return (LANGS[currentLang] || LANGS.en)[key] || LANGS.en[key] || key; }
@@ -734,6 +751,14 @@ function bindEvents() {
     d.addEventListener('pointercancel', edUp);
     d.addEventListener('lostpointercapture', edUp);
     d.addEventListener('keydown', edKey);
+  });
+  document.querySelectorAll('.ed-edge').forEach(d => {
+    d.addEventListener('pointerdown', edgeDown);
+    d.addEventListener('pointermove', edgeMove);
+    d.addEventListener('pointerup', edgeUp);
+    d.addEventListener('pointercancel', edgeUp);
+    d.addEventListener('lostpointercapture', edgeUp);
+    d.addEventListener('keydown', edgeKey);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && ed && !ed.busy) { e.preventDefault(); edSkip(); }
@@ -905,7 +930,7 @@ function edClear() {
   const c = EL('edCanvas'); c.width = 1; c.height = 1; c.style.width = '0px'; c.style.height = '0px';
   EL('edPoly').setAttribute('points', '');
   EL('edShade').setAttribute('d', '');
-  document.querySelectorAll('.ed-dot').forEach(d => { d.style.display = 'none'; });
+  document.querySelectorAll('.ed-dot,.ed-edge').forEach(d => { d.style.display = 'none'; });
 }
 function focusFirstDot() {
   if (TOUCH) return;
@@ -929,7 +954,7 @@ function edLayout() {
   g.drawImage(ed.canvas, 0, 0, c.width, c.height);
   c.style.width = ed.dw + 'px'; c.style.height = ed.dh + 'px';
   c.style.left = ed.ox + 'px'; c.style.top = ed.oy + 'px';
-  document.querySelectorAll('.ed-dot').forEach(d => { d.style.display = ''; });
+  document.querySelectorAll('.ed-dot,.ed-edge').forEach(d => { d.style.display = ''; });
   edRender();
 }
 function scr(p) { return { x: ed.ox + p.x * ed.s, y: ed.oy + p.y * ed.s }; }
@@ -948,14 +973,33 @@ function edRender() {
     const p = pts[+d.dataset.i];
     d.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)';
   });
+  /* side handles sit at the middle of each side, turned along it; hidden when the side is too short to hold one between its dots */
+  document.querySelectorAll('.ed-edge').forEach(d => {
+    const e = +d.dataset.e, a = pts[e], b = pts[(e + 1) % 4];
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, len = Math.hypot(b.x - a.x, b.y - a.y);
+    let ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+    if (ang > 90) ang -= 180; else if (ang < -90) ang += 180;
+    d.style.transform = 'translate(' + mx.toFixed(1) + 'px,' + my.toFixed(1) + 'px) rotate(' + ang.toFixed(1) + 'deg)';
+    d.classList.toggle('short', len < 96 && !(ed.drag && ed.drag.e === e));
+  });
   if (ok && EL('edMsg').classList.contains('bad')) edMessage('T_edEditing');
 }
 
 /* the magnifier: x2.5 of the screen view, in the top corner away from the finger */
 function edLoupe(i) {
+  if (i == null || !ed) { EL('edLoupe').style.display = 'none'; return; }
+  /* the two sides that meet at this dot */
+  loupeAt(ed.quad[i], [ed.quad[(i + 3) % 4], ed.quad[i], ed.quad[(i + 1) % 4]]);
+}
+/* side handle: the loupe looks at the middle of the side and draws that side */
+function edgeLoupe(e) {
+  if (e == null || !ed) { EL('edLoupe').style.display = 'none'; return; }
+  const a = ed.quad[e], b = ed.quad[(e + 1) % 4];
+  loupeAt({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, [a, b]);
+}
+function loupeAt(p, line) {
   const L = EL('edLoupe'), st = EL('edStage');
-  if (i == null || !ed) { L.style.display = 'none'; return; }
-  const p = ed.quad[i], sp = scr(p);
+  const sp = scr(p);
   const left = sp.x < st.clientWidth / 2;
   L.style.left = left ? 'auto' : '12px';
   L.style.right = left ? '12px' : 'auto';
@@ -967,11 +1011,11 @@ function edLoupe(i) {
   g.fillStyle = '#000'; g.fillRect(0, 0, L.width, L.height);
   g.imageSmoothingQuality = 'high';
   g.drawImage(ed.canvas, sx, sy, span, span, 0, 0, L.width, L.height);
-  /* the two sides that meet at this dot */
-  const a = ed.quad[(i + 3) % 4], b = ed.quad[(i + 1) % 4];
   const tp = q => [(q.x - sx) * k, (q.y - sy) * k];
   g.strokeStyle = DpdfScan.isConvex(ed.quad) ? '#818cf8' : '#ef4444'; g.lineWidth = 2 * dpr;
-  g.beginPath(); g.moveTo.apply(g, tp(a)); g.lineTo.apply(g, tp(p)); g.lineTo.apply(g, tp(b)); g.stroke();
+  g.beginPath(); g.moveTo.apply(g, tp(line[0]));
+  for (let j = 1; j < line.length; j++) g.lineTo.apply(g, tp(line[j]));
+  g.stroke();
   const c = L.width / 2;
   g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr;
   g.beginPath(); g.moveTo(c - 10 * dpr, c); g.lineTo(c + 10 * dpr, c); g.moveTo(c, c - 10 * dpr); g.lineTo(c, c + 10 * dpr); g.stroke();
@@ -1015,6 +1059,62 @@ function edKey(e) {
   e.preventDefault();
   const i = +e.currentTarget.dataset.i, p = ed.quad[i];
   ed.quad[i] = { x: Math.min(ed.W, Math.max(0, p.x + mv[0] * step)), y: Math.min(ed.H, Math.max(0, p.y + mv[1] * step)) };
+  ed.moved = true;
+  edRender();
+}
+
+/* Side handles: move both corners of a side together, straight across the side
+   (along its normal), so the side keeps its slant. The move stops where either
+   corner would leave the photo. */
+function edgeShift(e, a, b, dx, dy) {
+  const vx = b.x - a.x, vy = b.y - a.y, len = Math.hypot(vx, vy) || 1;
+  const nx = -vy / len, ny = vx / len;
+  let t = dx * nx + dy * ny, lo = -Infinity, hi = Infinity;
+  [a, b].forEach(p => {
+    [[p.x, nx, ed.W], [p.y, ny, ed.H]].forEach(([v, n, max]) => {
+      if (Math.abs(n) < 1e-9) return;
+      const t1 = (0 - v) / n, t2 = (max - v) / n;
+      lo = Math.max(lo, Math.min(t1, t2)); hi = Math.min(hi, Math.max(t1, t2));
+    });
+  });
+  if (lo > hi) t = 0; else t = Math.min(hi, Math.max(lo, t));
+  ed.quad[e] = { x: a.x + nx * t, y: a.y + ny * t };
+  ed.quad[(e + 1) % 4] = { x: b.x + nx * t, y: b.y + ny * t };
+}
+function edgeDown(e) {
+  if (!ed || ed.busy || !ed.quad) return;
+  e.preventDefault();
+  const d = e.currentTarget, k = +d.dataset.e;
+  ed.drag = { e: k, id: e.pointerId, start: edPoint(e), a: { ...ed.quad[k] }, b: { ...ed.quad[(k + 1) % 4] } };
+  try { d.setPointerCapture(e.pointerId); } catch (_) {}
+  d.classList.add('active');
+  edgeLoupe(k);
+}
+function edgeMove(e) {
+  if (!ed || !ed.drag || ed.drag.e == null || ed.drag.id !== e.pointerId) return;
+  e.preventDefault();
+  const pt = edPoint(e), g = ed.drag;
+  edgeShift(g.e, g.a, g.b, (pt.x - g.start.x) / ed.s, (pt.y - g.start.y) / ed.s);
+  ed.moved = true;
+  edRender();
+  edgeLoupe(g.e);
+}
+function edgeUp(e) {
+  if (!ed || !ed.drag || ed.drag.e == null || ed.drag.id !== e.pointerId) return;
+  const d = document.querySelector('.ed-edge[data-e="' + ed.drag.e + '"]');
+  if (d) d.classList.remove('active');
+  ed.drag = null;
+  edgeLoupe(null);
+  edRender();
+}
+function edgeKey(e) {
+  if (!ed || ed.busy || !ed.quad) return;
+  const step = Math.max(ed.W, ed.H) * (e.shiftKey ? 0.02 : 0.005);
+  const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!mv) return;
+  e.preventDefault();
+  const k = +e.currentTarget.dataset.e;
+  edgeShift(k, { ...ed.quad[k] }, { ...ed.quad[(k + 1) % 4] }, mv[0] * step, mv[1] * step);
   ed.moved = true;
   edRender();
 }
