@@ -234,7 +234,7 @@ html[lang="en"] .priv-cta .ar{display:none}
 .btn-ghost:hover{background:var(--primary);color:#fff}
 .result-wrap{display:none;background:var(--success-light);border:1px solid var(--success);border-radius:10px;padding:12px;flex-direction:column;gap:7px}
 .result-title{color:var(--success);font-weight:800;font-size:.8em;text-align:center}
-@media(max-width:780px){.workspace{flex-direction:column-reverse}.panel{width:100%;border-inline-start:none;border-top:1px solid var(--border);max-height:58vh}.viewer-body{min-height:42vh}.content{flex:1;min-width:0}}
+@media(max-width:780px){.workspace{flex-direction:column;height:auto;overflow:visible}.panel{width:100%;border-inline-start:none;border-top:1px solid var(--border);max-height:none;overflow-y:visible}.viewer-body{min-height:42vh;height:70vh;flex:none}.content{flex:1;min-width:0}} /* A-050: the row holds the height; the content keeps flex:1 beside the thumbnail sidebar */
 
 /* dpdf-forms-nav-v1: "Forms" in the nav bar on wide screens; phones reach it through the tools menu and the homepage card */
 .nav-forms{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:var(--radius-sm,6px);color:var(--text,var(--tx));text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}

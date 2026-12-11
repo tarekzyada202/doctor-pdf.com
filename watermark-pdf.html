@@ -217,7 +217,7 @@ html[lang="en"] .priv-cta .ar{display:none}
 .toast.success{border-color:var(--success);color:var(--success);background:var(--success-light)}
 .toast.error{border-color:var(--danger);color:var(--danger);background:var(--danger-light)}
 @keyframes slideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:700px){.panel{width:100%;border-inline-start:none;border-top:1px solid var(--border);max-height:56vh}.workspace{flex-direction:column}.content{min-height:42vh}}
+@media(max-width:700px){.panel{width:100%;border-inline-start:none;border-top:1px solid var(--border);max-height:none;overflow-y:visible}.workspace{flex-direction:column;height:auto;overflow:visible}.content{flex:none;height:70vh;min-height:0}} /* A-050 */
 
 /* dpdf-forms-nav-v1: "Forms" in the nav bar on wide screens; phones reach it through the tools menu and the homepage card */
 .nav-forms{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:var(--radius-sm,6px);color:var(--text,var(--tx));text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
