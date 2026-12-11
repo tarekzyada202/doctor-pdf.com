@@ -47,6 +47,9 @@
       var code = cur.pre ? fmtQuote(cur.sym + cur.sp) + body : body + fmtQuote(cur.sp + cur.sym);
       return { value: v, fmt: 'cur', code: code };
     }
+    /* A-053: a decimal shows as many places as the PDF wrote ("3.14159", "1.5"); two places keep the shared dec style.
+       Other counts get their own per-workbook format (same mechanism as currency: fmt cur + code). */
+    if (dec) { var nd = Math.min(s.split('.')[1].length, 10); if (nd !== 2) return { value: v, fmt: 'cur', code: '#,##0.' + new Array(nd + 1).join('0') }; }
     return { value: v, fmt: dec ? 'dec' : (s.indexOf(',') >= 0 ? 'thou' : 'int') };
   }
 
