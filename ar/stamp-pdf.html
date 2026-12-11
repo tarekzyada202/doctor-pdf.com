@@ -440,7 +440,7 @@ html[lang="en"] .priv-cta .ar{display:none}
         <div class="color-row" id="colorRowPreset"></div>
         <div class="label" id="T_opLabel">الشفافية</div>
         <div class="slider-row">
-          <input type="range" id="slOpPreset" min="20" max="100" value="70">
+          <input type="range" id="slOpPreset" aria-labelledby="T_opLabel" min="20" max="100" value="70">
           <span class="slider-val" id="valOpPreset">70%</span>
         </div>
         <div class="hint-box">👆 <span id="T_hint">اضغط على ختم أدناه ثم اضغط على الصفحة</span></div>
@@ -458,14 +458,14 @@ html[lang="en"] .priv-cta .ar{display:none}
         <div id="bgSection" style="display:none">
           <div class="label" id="T_bgLabel">حساسية إزالة الخلفية</div>
           <div class="slider-row">
-            <input type="range" id="slBG" min="5" max="100" value="25">
+            <input type="range" id="slBG" aria-labelledby="T_bgLabel" min="5" max="100" value="25">
             <span class="slider-val" id="valBG">25</span>
           </div>
           <button class="btn-outline" onclick="doRemoveBG()"><span id="T_applyBG">إزالة الخلفية</span></button>
         </div>
         <div class="label" id="T_imgOpLabel">الشفافية</div>
         <div class="slider-row">
-          <input type="range" id="slOpImage" min="20" max="100" value="90">
+          <input type="range" id="slOpImage" aria-labelledby="T_imgOpLabel" min="20" max="100" value="90">
           <span class="slider-val" id="valOpImage">90%</span>
         </div>
         <button class="btn-outline" id="placeImgBtn" style="display:none" onclick="beginPlacing()"><span id="T_placeImg">📍 اضغط على صفحة لوضع الختم</span></button>
@@ -474,12 +474,12 @@ html[lang="en"] .priv-cta .ar{display:none}
       <!-- SEC: TEXT -->
       <div id="secText" style="display:none">
         <div class="label" id="T_textLabel">نص الختم</div>
-        <input type="text" class="text-field" id="textInput" placeholder="مثال: معتمد" maxlength="16" spellcheck="false">
+        <input type="text" class="text-field" id="textInput" aria-labelledby="T_textLabel" placeholder="مثال: معتمد" maxlength="16" spellcheck="false">
         <div class="label" id="T_textColorLabel">اللون</div>
         <div class="color-row" id="colorRowText"></div>
         <div class="label" id="T_textOpLabel">الشفافية</div>
         <div class="slider-row">
-          <input type="range" id="slOpText" min="20" max="100" value="70">
+          <input type="range" id="slOpText" aria-labelledby="T_textOpLabel" min="20" max="100" value="70">
           <span class="slider-val" id="valOpText">70%</span>
         </div>
         <button class="btn-outline" id="placeTextBtn" disabled onclick="beginPlacing()"><span id="T_placeText">📍 اضغط على صفحة</span></button>
@@ -490,7 +490,7 @@ html[lang="en"] .priv-cta .ar{display:none}
     <div class="panel-section">
       <div class="label" id="T_sizeLabel">حجم الختم</div>
       <div class="slider-row">
-        <input type="range" id="slSize" min="5" max="65" value="22">
+        <input type="range" id="slSize" aria-labelledby="T_sizeLabel" min="5" max="65" value="22">
         <span class="slider-val" id="valSize">22%</span>
       </div>
 

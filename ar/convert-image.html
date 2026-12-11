@@ -369,7 +369,7 @@ html[lang="en"] .priv-cta .ar{display:none}
 
     <div class="panel-section" id="animSection" hidden>
       <div class="panel-section-title" id="T_animTitle">الصور المتحركة</div>
-      <select class="anim-select" id="animMode">
+      <select class="anim-select" id="animMode" aria-labelledby="T_animTitle">
         <option value="keep" id="T_animKeep">الحفاظ على الحركة</option>
         <option value="first" id="T_animFirst">أول إطار فقط</option>
         <option value="frames" id="T_animFrames">كل إطار كصورة منفصلة (ZIP)</option>
@@ -380,7 +380,7 @@ html[lang="en"] .priv-cta .ar{display:none}
     <div class="panel-section">
       <div class="panel-section-title" id="T_qualityTitle">الجودة</div>
       <div class="slider-row">
-        <input type="range" class="quality-slider" id="qualitySlider" min="10" max="100" value="90">
+        <input type="range" class="quality-slider" id="qualitySlider" aria-labelledby="T_qualityTitle" min="10" max="100" value="90">
         <span class="slider-val" id="qualityVal">90%</span>
       </div>
       <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:var(--text3)">
@@ -394,11 +394,11 @@ html[lang="en"] .priv-cta .ar{display:none}
       <div class="resize-grid">
         <div class="resize-field">
           <label id="T_widthLabel">العرض (px)</label>
-          <input type="number" id="resizeW" placeholder="تلقائي" min="1" max="8000">
+          <input type="number" id="resizeW" aria-labelledby="T_widthLabel" placeholder="تلقائي" min="1" max="8000">
         </div>
         <div class="resize-field">
           <label id="T_heightLabel">الارتفاع (px)</label>
-          <input type="number" id="resizeH" placeholder="تلقائي" min="1" max="8000">
+          <input type="number" id="resizeH" aria-labelledby="T_heightLabel" placeholder="تلقائي" min="1" max="8000">
         </div>
       </div>
       <div class="toggle-row" style="margin-top:10px">

@@ -426,12 +426,12 @@ html[lang="en"] .priv-cta .ar{display:none}
         <div class="ps-title" id="T_settingsTitle">Signature Settings</div>
         <div class="slider-row">
           <span class="slider-lbl" id="T_szLbl">Size</span>
-          <input type="range" class="sl" id="szSlider" min="5" max="60" value="25">
+          <input type="range" class="sl" id="szSlider" aria-labelledby="T_szLbl" min="5" max="60" value="25">
           <span class="sl-val" id="szVal">25%</span>
         </div>
         <div class="slider-row">
           <span class="slider-lbl" id="T_opLbl">Opacity</span>
-          <input type="range" class="sl" id="opSlider" min="20" max="100" value="90">
+          <input type="range" class="sl" id="opSlider" aria-labelledby="T_opLbl" min="20" max="100" value="90">
           <span class="sl-val" id="opVal">90%</span>
         </div>
         <button class="apply-all-btn" onclick="applyToAll()" id="T_applyAll">↻ Apply to all pages</button>

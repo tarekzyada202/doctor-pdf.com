@@ -286,14 +286,14 @@ html[lang="en"] .priv-cta .ar{display:none}
     <div class="panel-section">
       <div class="label" id="T_pwdLabel">كلمة المرور</div>
       <div class="pwd-wrap">
-        <input type="password" class="pwd-input" id="pwdInput" placeholder="أدخل كلمة المرور" autocomplete="new-password">
+        <input type="password" class="pwd-input" id="pwdInput" aria-labelledby="T_pwdLabel" placeholder="أدخل كلمة المرور" autocomplete="new-password">
         <button class="pwd-toggle" type="button" onclick="togglePwd('pwdInput')" tabindex="-1">👁</button>
       </div>
       <div class="pwd-strength" id="pwdStrength"></div>
       <div class="pwd-msg" id="pwdMsg"></div>
       <div class="label" id="T_confirmLabel" style="margin-top:6px">تأكيد كلمة المرور</div>
       <div class="pwd-wrap">
-        <input type="password" class="pwd-input" id="pwdConfirm" placeholder="أكّد كلمة المرور" autocomplete="new-password">
+        <input type="password" class="pwd-input" id="pwdConfirm" aria-labelledby="T_confirmLabel" placeholder="أكّد كلمة المرور" autocomplete="new-password">
         <button class="pwd-toggle" type="button" onclick="togglePwd('pwdConfirm')" tabindex="-1">👁</button>
       </div>
       <div class="hint-box">🔒 <span id="T_hint">استخدم كلمة مرور قوية تحتوي على أحرف وأرقام ورموز.</span></div>

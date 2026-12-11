@@ -299,9 +299,9 @@ html[lang="en"] .help-cta .ar{display:none}
         <span class="tb-sep"></span>
         <div class="tb-size">
           <span class="tb-a" style="font-size:11px">A</span>
-          <input type="range" id="tbFont" min="8" max="96" value="18" class="tb-range">
+          <input type="range" id="tbFont" aria-label="حجم الخط" min="8" max="96" value="18" class="tb-range">
           <span class="tb-a" style="font-size:15px">A</span>
-          <input type="number" id="tbFontNum" min="6" max="300" value="18" class="tb-num">
+          <input type="number" id="tbFontNum" aria-label="حجم الخط" min="6" max="300" value="18" class="tb-num">
         </div>
         <span class="tb-presets"><button class="tb-ps" data-sz="12">12</button><button class="tb-ps" data-sz="14">14</button><button class="tb-ps" data-sz="18">18</button><button class="tb-ps" data-sz="24">24</button><button class="tb-ps" data-sz="36">36</button></span>
         <span class="tb-sep"></span>
@@ -312,8 +312,8 @@ html[lang="en"] .help-cta .ar{display:none}
       </div>
       <div class="text-bar" id="drawBar" style="display:none">
         <span class="tb-a" title="سُمك الخط" style="display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21l4-1L19 8l-3-3L4 17l-1 4z"/></svg></span>
-        <input type="range" id="dbSize" min="1" max="30" value="3" class="tb-range">
-        <input type="number" id="dbSizeNum" min="1" max="50" value="3" class="tb-num">
+        <input type="range" id="dbSize" aria-label="سُمك الخط" min="1" max="30" value="3" class="tb-range">
+        <input type="number" id="dbSizeNum" aria-label="سُمك الخط" min="1" max="50" value="3" class="tb-num">
         <span class="tb-sep"></span>
         <div class="tb-sw-wrap" id="dbSwatches"></div>
         <input type="color" id="dbColorPick" class="tb-color" value="#ef4444" title="لون مخصص">
@@ -328,8 +328,8 @@ html[lang="en"] .help-cta .ar{display:none}
           <button class="tb-ctrl tb-ico" data-sym="squareO" title="مربع مفرّغ ▢"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg></button>
         </div>
         <span class="tb-sep"></span>
-        <input type="range" id="smSize" min="8" max="120" value="28" class="tb-range">
-        <input type="number" id="smSizeNum" min="8" max="200" value="28" class="tb-num">
+        <input type="range" id="smSize" aria-label="حجم الرمز" min="8" max="120" value="28" class="tb-range">
+        <input type="number" id="smSizeNum" aria-label="حجم الرمز" min="8" max="200" value="28" class="tb-num">
         <span class="tb-sep"></span>
         <div class="tb-sw-wrap" id="smSwatches"></div>
         <input type="color" id="smColorPick" class="tb-color" value="#16a34a" title="لون مخصص">
@@ -368,17 +368,17 @@ html[lang="en"] .help-cta .ar{display:none}
       </div>
       <div class="row" id="rowSize">
         <label id="T_size">الحجم</label>
-        <input type="range" id="sizeRange" min="1" max="40" value="3">
+        <input type="range" id="sizeRange" aria-labelledby="T_size" min="1" max="40" value="3">
         <span id="sizeVal" style="font-size:12px;width:26px;text-align:end">3</span>
       </div>
       <div class="row" id="rowFont" style="display:none">
         <label id="T_font">حجم الخط</label>
-        <input type="range" id="fontRange" min="8" max="72" value="18">
+        <input type="range" id="fontRange" aria-labelledby="T_font" min="8" max="72" value="18">
         <span id="fontVal" style="font-size:12px;width:26px;text-align:end">18</span>
       </div>
       <div class="row" id="rowFamily" style="display:none">
         <label id="T_family">نوع الخط</label>
-        <select id="familySel">
+        <select id="familySel" aria-labelledby="T_family">
           <option value="sans">عادي (Sans)</option>
           <option value="serif">بزوائد (Serif)</option>
           <option value="mono">ثابت العرض (Mono)</option>

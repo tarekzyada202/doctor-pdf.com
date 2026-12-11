@@ -284,14 +284,14 @@ html[lang="en"] .priv-cta .ar{display:none}
     <div class="panel-section">
       <div class="label" id="T_pwdLabel">Password</div>
       <div class="pwd-wrap">
-        <input type="password" class="pwd-input" id="pwdInput" placeholder="Enter password" autocomplete="new-password">
+        <input type="password" class="pwd-input" id="pwdInput" aria-labelledby="T_pwdLabel" placeholder="Enter password" autocomplete="new-password">
         <button class="pwd-toggle" type="button" onclick="togglePwd('pwdInput')" tabindex="-1">👁</button>
       </div>
       <div class="pwd-strength" id="pwdStrength"></div>
       <div class="pwd-msg" id="pwdMsg"></div>
       <div class="label" id="T_confirmLabel" style="margin-top:6px">Confirm Password</div>
       <div class="pwd-wrap">
-        <input type="password" class="pwd-input" id="pwdConfirm" placeholder="Confirm password" autocomplete="new-password">
+        <input type="password" class="pwd-input" id="pwdConfirm" aria-labelledby="T_confirmLabel" placeholder="Confirm password" autocomplete="new-password">
         <button class="pwd-toggle" type="button" onclick="togglePwd('pwdConfirm')" tabindex="-1">👁</button>
       </div>
       <div class="hint-box">🔒 <span id="T_hint">Use a strong password with letters, numbers, and symbols.</span></div>

@@ -339,7 +339,7 @@ html[lang="ar"] .text-block{font-family:var(--font-ar)}
       <div class="field">
         <label class="field-label" id="T_langLabel">Document language</label>
         <div class="select-wrap">
-          <select id="ocrLangSelect">
+          <select id="ocrLangSelect" aria-labelledby="T_langLabel">
             <option value="ara+eng" id="T_langBoth">Arabic + English</option>
             <option value="ara" id="T_langAr">Arabic only</option>
             <option value="eng" id="T_langEn">English only</option>
@@ -366,7 +366,7 @@ html[lang="ar"] .text-block{font-family:var(--font-ar)}
       <div class="field">
         <label class="field-label" id="T_separatorLabel">Page separator</label>
         <div class="select-wrap">
-          <select id="separatorSelect">
+          <select id="separatorSelect" aria-labelledby="T_separatorLabel">
             <option value="label" id="T_sepLabel">Page label (— Page N —)</option>
             <option value="line" id="T_sepLine">Line separator</option>
             <option value="none" id="T_sepNone">No separator</option>
@@ -376,7 +376,7 @@ html[lang="ar"] .text-block{font-family:var(--font-ar)}
       <div class="field">
         <label class="field-label" id="T_encodingLabel">Download encoding</label>
         <div class="select-wrap">
-          <select id="encodingSelect">
+          <select id="encodingSelect" aria-labelledby="T_encodingLabel">
             <option value="utf8">UTF-8 (recommended)</option>
             <option value="utf8bom">UTF-8 with BOM (Excel)</option>
           </select>

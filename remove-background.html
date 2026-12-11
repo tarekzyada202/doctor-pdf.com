@@ -363,7 +363,7 @@ html[lang="en"] .priv-cta .ar{display:none}
     <div class="panel-section">
       <div class="panel-section-title" id="T_sensitivityTitle">Sensitivity</div>
       <div class="slider-row">
-        <input type="range" class="thresh-slider" id="threshSlider" min="5" max="120" value="35">
+        <input type="range" class="thresh-slider" id="threshSlider" aria-labelledby="T_sensitivityTitle" min="5" max="120" value="35">
         <span class="slider-val" id="threshVal">35</span>
       </div>
       <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:var(--text3)">
@@ -387,7 +387,7 @@ html[lang="en"] .priv-cta .ar{display:none}
         <button class="bg-color-btn" data-color="#ef4444" style="background:#ef4444" title="Red"></button>
         <button class="bg-color-btn" data-color="#f59e0b" style="background:#f59e0b" title="Yellow"></button>
         <div class="bg-color-custom" title="Custom color" style="background:linear-gradient(135deg,#f0f,#0ff,#ff0)">
-          <input type="color" id="customColorPicker" value="#3b82f6">
+          <input type="color" id="customColorPicker" aria-label="Custom color" value="#3b82f6">
         </div>
       </div>
     </div>

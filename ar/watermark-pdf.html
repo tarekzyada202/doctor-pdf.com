@@ -328,7 +328,7 @@ html[lang="en"] .priv-cta .ar{display:none}
   <aside class="panel">
     <div class="panel-section">
       <div class="ps-title" id="T_textTitle">نص العلامة المائية</div>
-      <input type="text" class="text-field" id="wmText" placeholder="سري" maxlength="40" value="CONFIDENTIAL">
+      <input type="text" class="text-field" id="wmText" aria-labelledby="T_textTitle" placeholder="سري" maxlength="40" value="CONFIDENTIAL">
     </div>
 
     <div class="panel-section">
@@ -339,12 +339,12 @@ html[lang="en"] .priv-cta .ar{display:none}
     <div class="panel-section">
       <div class="ps-title" id="T_opTitle">الشفافية</div>
       <div class="slider-row">
-        <input type="range" id="opSlider" min="5" max="80" value="20">
+        <input type="range" id="opSlider" aria-labelledby="T_opTitle" min="5" max="80" value="20">
         <span class="slider-val" id="opVal">20%</span>
       </div>
       <div class="ps-title" id="T_sizeTitle" style="margin-top:6px">حجم الخط</div>
       <div class="slider-row">
-        <input type="range" id="sizeSlider" min="20" max="140" value="60">
+        <input type="range" id="sizeSlider" aria-labelledby="T_sizeTitle" min="20" max="140" value="60">
         <span class="slider-val" id="sizeVal">60</span>
       </div>
       <div class="toggle-row" style="margin-top:6px">
