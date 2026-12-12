@@ -217,7 +217,7 @@ function pageToLines(page, content, pageW, colors) {
   out.forEach(l => fixVisualArabic(l));
   /* in a file that writes its brackets mirrored they are turned round (bracketsMirrored, fixBrackets: js/ar-text.js, A-038) */
   const turnBrackets = typeof bracketsMirrored === 'function' && bracketsMirrored(out.map(l => l.runs.map(r => r.str).join('')), docKeyOf(content));
-  out.forEach(l => { if (turnBrackets) { fixRunBrackets(l.runs, 'str'); l.brTurn = true; } mergeRuns(l); });
+  out.forEach(l => { if (turnBrackets) { fixRunBrackets(l.runs, 'str'); l.brTurn = true; l.cells.forEach(c => { c.str = fixBrackets(c.str); }); } mergeRuns(l); });   /* the cells of a table too (A-056) */
   return out;
 }
 
@@ -908,7 +908,7 @@ function ruledTables(lines, rules) {
       grid.push(row);
     });
     let rows = grid.map((row, ri) => { const t = new Array(n).fill('');
-      row.forEach(q => { t[q.c] = q.parts.map(p => bidiCellText(p.fr)).join('\n').replace(/(\d-)\n(?=\d)/g, '$1').replace(/\s+/g, ' ').trim();   /* a date or number broken at its hyphen is one piece */ if (q.d - q.c > 1) merges.push({ r: ri, c0: q.c, c1: q.d - 1 }); }); return t; });
+      row.forEach(q => { t[q.c] = q.parts.map(p => p.l.brTurn ? fixBrackets(bidiCellText(p.fr)) : bidiCellText(p.fr)).join('\n').replace(/(\d-)\n(?=\d)/g, '$1').replace(/\s+/g, ' ').trim();   /* a date or number broken at its hyphen is one piece */ if (q.d - q.c > 1) merges.push({ r: ri, c0: q.c, c1: q.d - 1 }); }); return t; });
     /* blank rows at either end are only border lines lying close together */
     let a = 0, z = rows.length - 1; const blank = r => r.every(c => c === '');
     while (a <= z && blank(rows[a])) a++; while (z > a && blank(rows[z])) z--;

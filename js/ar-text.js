@@ -295,7 +295,11 @@ function bracketSwaps(text) {
     };
     /* a bracket that closes right after a Latin word, or opens right before one, belongs to that Latin phrase and is
        never turned: "Trays )" closes "(Cable Trays" begun on the line before, "(Flexible" opens what goes on in the next */
-    const turn = new Set(pos.filter(i => text[i] === c ? !latin(side(i, -1)) : !latin(side(i, 1))));
+    /* ... unless it stands right against an Arabic word on its other side with a space towards the Latin one: in
+       "الوطني )ش.م.ع(  Emirates (PJSC)" the bracket after the ain is the Arabic word's own (A-056) */
+    const stuck = i => { const at = text[i] === c ? i + 1 : i - 1, far = text[i] === c ? i - 1 : i + 1, l = side(i, text[i] === c ? 1 : -1);
+      return /\S/.test(text[at] || '') && !/\S/.test(text[far] || '') && !!l && !latin(l); };
+    const turn = new Set(pos.filter(i => (text[i] === c ? !latin(side(i, -1)) : !latin(side(i, 1))) || stuck(i)));
     if (unpaired(turn) < unpaired(new Set())) turn.forEach(i => out.push(i));
   }
   return out.sort((a, b) => a - b);
@@ -812,10 +816,14 @@ function mayNeedShiftFix(content) {
    moves between two such glyphs, so a space pdf.js wrote where the pen gap is nil, the inks are 0.09 of the font size or
    more apart and both glyphs carry the same spacing is taken out whether or not the font draws spaces; a step of the pen
    there (a word set apart) is not, nor the gap where the spreading ends («Y E A R» then «(FY)» set tight), nor the space
-   between two of the same mark (dot leaders of a table of contents spread so stay «. . . .») - PDFium reads those apart. */
+   between two of the same mark (dot leaders of a table of contents spread so stay «. . . .») - PDFium reads those apart.
+   A-056 (2026-12-12): a font that draws no space of its own because the spaces between its words come from another font.
+   Chrome prints Arabic set in a web font so when the spaces fall to a second font: a bank statement in Tajawal leaves
+   0.107 of the font size between reh and yeh, and «التاريخ» came out «التار يخ» on all 14 pages. Such a font is measured by
+   the space glyphs that touch its words (3 or more on the page): a gap under 0.7 of them; a font with none is left alone. */
 function dropFakeSpaces(ol, content) {
   const st = dropFakeSpaces.fonts || (dropFakeSpaces.fonts = {});
-  const arRe = /[؀-ۿ]/;
+  const arRe = /[؀-ۿﭐ-﷿ﹰ-ﻼ]/;   /* a word written all in letter shapes (U+FE70 on) is Arabic too: «ضريبة» (A-056) */
   const cand = content.items.filter(it => typeof it.str === 'string' && /\S \S/.test(it.str) && it.fontName &&
     it.transform && it.transform[0] > 0 && Math.abs(it.transform[1]) <= it.transform[0] * 1e-6 && Math.abs(it.transform[2]) <= it.transform[0] * 1e-6);
   dropFakeSpaces.last = 0;
@@ -827,6 +835,22 @@ function dropFakeSpaces(ol, content) {
   gl.forEach(g => { if (g.ws && /^\p{Zs}+$/u.test(g.u) && g.flat && g.w > 0 && g.fs > 0) (drawn[g.f] || (drawn[g.f] = [])).push(g.w / g.fs); });
   const half = {};
   for (const f in drawn) { const a = drawn[f].sort((x, y) => x - y); if (a.length >= 3) half[f] = a[a.length >> 1] / 2; }
+  /* the spaces another font draws right beside the words of a font that has none (A-056) */
+  if (cand.some(it => !drawn[it.fontName])) {
+    const row = new Map(), touch = {};
+    gl.forEach(g => { if (g.flat && g.w > 0 && g.fs > 0) { const k = Math.round(g.y); (row.get(k) || row.set(k, []).get(k)).push(g); } });
+    row.forEach(gs => {
+      gs.sort((p, q) => p.x - q.x);
+      gs.forEach((s, i) => {
+        if (!s.ws || !/^\p{Zs}+$/u.test(s.u)) return;
+        const near = new Set(), p = gs[i - 1], n = gs[i + 1];
+        if (p && !p.ws && Math.abs(s.x - (p.x + p.w)) < s.fs * 0.15) near.add(p.f);
+        if (n && !n.ws && Math.abs(n.x - (s.x + s.w)) < s.fs * 0.15) near.add(n.f);
+        near.forEach(f => { if (!drawn[f]) (touch[f] || (touch[f] = [])).push(s.w / s.fs); });
+      });
+    });
+    for (const f in touch) { const a = touch[f].sort((x, y) => x - y); if (a.length >= 3) half[f] = a[a.length >> 1] * 0.7; }   /* not half: Chrome rounds where each letter stands, «العربية» has 0.152 where its space is 0.24 */
+  }
   const line = new Map();                                     /* glyphs by font and baseline */
   gl.forEach((g, i) => { if (g.flat) { const k = g.f + '|' + Math.round(g.y); (line.get(k) || line.set(k, []).get(k)).push(i); } });
   const rev = s => s.split('').reverse().join('');
@@ -920,7 +944,7 @@ function dropFakeSpaces(ol, content) {
 function mayNeedSpaceFix(content) {
   const st = dropFakeSpaces.fonts || {};
   return content.items.some(it => it.fontName && typeof it.str === 'string' && /\S \S/.test(it.str) &&
-    (/[؀-ۿ]/.test(it.str) ? (st[it.fontName] === 'drop' || !(st[it.fontName] >= 3)) : /(?:^|\s)\p{L} \p{L}(?:\s|$)/u.test(it.str)));
+    (/[؀-ۿﭐ-﷿ﹰ-ﻼ]/.test(it.str) ? (st[it.fontName] === 'drop' || !(st[it.fontName] >= 3)) : /(?:^|\s)\p{L} \p{L}(?:\s|$)/u.test(it.str)));
 }
 
 /* a zero-width glyph belongs to the letter it is drawn over */
