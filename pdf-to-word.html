@@ -389,7 +389,7 @@ html[lang="en"] .help-cta .ar{display:none}
 <script>/* if /js/dpdf-continue.js did not load (a failed or blocked request) the tool still works, with no window */window.DpdfContinue||(window.DpdfContinue={ready:Promise.resolve(false),outName:function(n,s){n=String(n==null?'':n).replace(/\.pdf$/i,'');if(!n.trim())n='document';if(s&&n.slice(-s.length)!==s)n+=s;return n+'.pdf'},accept:function(){},offer:function(){return Promise.resolve()},done:function(){return Promise.resolve()},forget:function(){},open:function(){}});</script>
 
 <script src="/js/ar-text.js?v=20261210c"></script>
-<script src="/js/pdf-layout.js?v=20261210c"></script>
+<script src="/js/pdf-layout.js?v=20261212a"></script>
 <script>
 // ══════════════════════════════════════════
 // TRANSLATIONS
@@ -727,11 +727,14 @@ function renderPreview() {
       b.rows.forEach((row, ri) => {
         const trEl = document.createElement('tr');
         row.forEach((cellText, ci) => {
-          const cell = document.createElement((!b.infoGrid && ri === 0) ? 'th' : 'td');
+          const span = tableSpan(b, ri, ci);
+          if (!span) return;
+          const cell = document.createElement((ri === 0 && tableHasHead(b)) ? 'th' : 'td');
           if (b.infoGrid) { cell.style.border = 'none'; if (ci === 0) cell.style.fontWeight = '600'; }
           cell.dir = /[؀-ۿ]/.test(cellText) ? 'rtl' : 'ltr';
           cell.textContent = cellText;
           if (b.aligns && b.aligns[ci]) cell.style.textAlign = b.aligns[ci];
+          if (span > 1) { cell.colSpan = span; cell.style.textAlign = 'center'; }
           trEl.appendChild(cell);
         });
         tbl.appendChild(trEl);
@@ -857,22 +860,28 @@ async function downloadDocx() {
     const noBd = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
     const noBorders = { top: noBd, bottom: noBd, left: noBd, right: noBd };
     function tableBlock(b) {
+      const widths = tableWidths(b);   /* a drawn table keeps the widths its columns have on the page */
       const rows = b.rows.map((row, ri) => new TableRow({
         children: row.map((cellText, ci) => {
+          const span = tableSpan(b, ri, ci);
+          if (!span) return null;
           const isRtl = /[؀-ۿ]/.test(cellText);
-          const boldCell = b.infoGrid ? (ci === 0) : (ri === 0);
-          const ca = b.aligns ? b.aligns[ci] : '';
+          const boldCell = b.infoGrid ? (ci === 0) : (ri === 0 && tableHasHead(b));
+          const ca = span > 1 ? 'center' : (b.aligns ? b.aligns[ci] : '');
           return new TableCell({
             borders: b.infoGrid ? noBorders : cellBorders,
+            columnSpan: span > 1 ? span : undefined,
+            width: widths ? { size: widths.slice(ci, ci + span).reduce((p, q) => p + q, 0), type: WidthType.PERCENTAGE } : undefined,
             children: [ new Paragraph({
               bidirectional: isRtl ? true : undefined,
               alignment: jcFor(ca, isRtl),
               children: [ new TextRun({ text: cellText, bold: boldCell ? true : undefined, rightToLeft: isRtl ? true : undefined }) ]
             }) ]
           });
-        })
+        }).filter(Boolean)
       }));
-      return new Table({ rows: rows, width: { size: 100, type: WidthType.PERCENTAGE }, visuallyRightToLeft: b.rtl ? true : undefined,
+      return new Table({ rows: rows, width: { size: 100, type: WidthType.PERCENTAGE },
+        columnWidths: widths ? widths.map(w => Math.round(w * 90)) : undefined, visuallyRightToLeft: b.rtl ? true : undefined,
         borders: b.infoGrid ? { top:noBd, bottom:noBd, left:noBd, right:noBd, insideHorizontal:noBd, insideVertical:noBd } : undefined });
     }
 

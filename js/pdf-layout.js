@@ -68,6 +68,7 @@ function extractHLines(ol, pageW){
     const minX=Math.min.apply(null,xs), maxX=Math.max.apply(null,xs), minY=Math.min.apply(null,ys), maxY=Math.max.apply(null,ys);
     if ((maxX-minX) > (pageW||595)*0.55 && (maxY-minY) < 4) out.push({ y:(minY+maxY)/2, x0:minX, x1:maxX });
   }
+  try { out.rules = extractRules(ol); } catch (e) { console.warn('extractRules', e); }   /* every drawn line, for ruled tables (buildBlocks) */
   return out;
 }
 
@@ -701,6 +702,250 @@ function cellTables(reg,s){
   }
   return out;
 }
+/* ── ruled tables (A-057 / A-058) ──
+   A table whose cells are drawn with lines is read from its lines, not guessed from the gaps between words: a column runs from
+   one vertical line to the next, a row from one horizontal line to the next (the "lattice" way of Camelot and pdfplumber).
+   Bank statements put two languages in one heading cell and three lines of text in one row; gaps cannot tell those apart. */
+
+/* the straight lines a page draws, in page units: { v: [{x,y0,y1}], h: [{y,x0,x1}], boxes } - stroked lines and boxes, and thin
+   filled bars (Word and Chrome draw borders that way). boxes = coloured areas; see ruledGrids */
+function extractRules(ol) {
+  const O = pdfjsLib.OPS, v = [], h = [], boxes = [];
+  const mul = (a, b) => [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1], a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3], a[0]*b[4]+a[2]*b[5]+a[4], a[1]*b[4]+a[3]*b[5]+a[5]];
+  const STROKE = [O.stroke, O.closeStroke, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke];
+  const FILL = [O.fill, O.eoFill, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke];
+  let m = [1,0,0,1,0,0], white = false; const st = [];
+  const seg = (a, b) => {
+    const dx = Math.abs(a[0]-b[0]), dy = Math.abs(a[1]-b[1]);
+    if (dx < 0.7 && dy > 2) v.push({ x: (a[0]+b[0])/2, y0: Math.min(a[1],b[1]), y1: Math.max(a[1],b[1]) });
+    else if (dy < 0.7 && dx > 2) h.push({ y: (a[1]+b[1])/2, x0: Math.min(a[0],b[0]), x1: Math.max(a[0],b[0]) });
+  };
+  for (let i = 0; i < ol.fnArray.length; i++) {
+    const f = ol.fnArray[i], a = ol.argsArray[i];
+    if (f === O.save) st.push([m, white]);
+    else if (f === O.restore) { const s = st.pop(); if (s) { m = s[0]; white = s[1]; } }
+    else if (f === O.transform) m = mul(m, a);
+    else if (f === O.paintFormXObjectBegin) { st.push([m, white]); if (a && a[0]) m = mul(m, a[0]); }
+    else if (f === O.paintFormXObjectEnd) { const s = st.pop(); if (s) { m = s[0]; white = s[1]; } }
+    else if (f === O.setFillRGBColor) white = a[0] > 250 && a[1] > 250 && a[2] > 250;
+    else if (f === O.constructPath) {
+      let k = i + 1; while (k < ol.fnArray.length && (ol.fnArray[k] === O.clip || ol.fnArray[k] === O.eoClip)) k++;
+      const stroke = STROKE.indexOf(ol.fnArray[k]) >= 0, fill = FILL.indexOf(ol.fnArray[k]) >= 0;
+      if (!stroke && !fill) continue;
+      const P = (x, y) => [m[0]*x+m[2]*y+m[4], m[1]*x+m[3]*y+m[5]];
+      const box = (p, q) => {
+        const x0 = Math.min(p[0],q[0]), x1 = Math.max(p[0],q[0]), y0 = Math.min(p[1],q[1]), y1 = Math.max(p[1],q[1]), w = x1-x0, t = y1-y0;
+        if (fill && !stroke && (w <= 2.5 || t <= 2.5)) { if (w <= 2.5 && t > 2) v.push({ x: (x0+x1)/2, y0, y1 }); else if (t <= 2.5 && w > 2) h.push({ y: (y0+y1)/2, x0, x1 }); return; }
+        if (!stroke) { if (!white) boxes.push({ x0, x1, y0, y1 }); return; }
+        seg([x0,y0],[x0,y1]); seg([x1,y0],[x1,y1]); seg([x0,y0],[x1,y0]); seg([x0,y1],[x1,y1]);
+      };
+      const ops = a[0], g = a[1]; let j = 0, cur = null, first = null, pts = [];
+      const poly = () => { if (fill && !stroke && pts.length >= 4 && pts.length <= 5) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+        if (pts.every(p => (Math.abs(p[0]-Math.min.apply(null,xs)) < 0.5 || Math.abs(p[0]-Math.max.apply(null,xs)) < 0.5) && (Math.abs(p[1]-Math.min.apply(null,ys)) < 0.5 || Math.abs(p[1]-Math.max.apply(null,ys)) < 0.5)))
+          box([Math.min.apply(null,xs),Math.min.apply(null,ys)],[Math.max.apply(null,xs),Math.max.apply(null,ys)]); } pts = []; };
+      for (const op of ops) {
+        if (op === O.rectangle) { box(P(g[j],g[j+1]), P(g[j]+g[j+2],g[j+1]+g[j+3])); j += 4; }
+        else if (op === O.moveTo) { poly(); cur = first = P(g[j],g[j+1]); pts = [cur]; j += 2; }
+        else if (op === O.lineTo) { const n = P(g[j],g[j+1]); if (stroke && cur) seg(cur, n); cur = n; pts.push(n); j += 2; }
+        else if (op === O.closePath) { if (stroke && cur && first) seg(cur, first); cur = first; }
+        else if (op === O.curveTo) { cur = P(g[j+4],g[j+5]); pts = []; j += 6; }
+        else if (op === O.curveTo2 || op === O.curveTo3) { cur = P(g[j+2],g[j+3]); pts = []; j += 4; }
+      }
+      poly();
+    }
+  }
+  return { v, h, boxes };
+}
+
+/* lines at (nearly) one position become one line with its stretches joined; ends = where the drawn pieces started and stopped */
+function joinRules(list, at, a, b) {
+  const out = [];
+  list.slice().sort((p, q) => p[at] - q[at]).forEach(l => {
+    let t = out[out.length - 1];
+    if (!t || l[at] - t.last > 1.6) { t = { pos: 0, n: 0, sum: 0, last: 0, parts: [] }; out.push(t); }
+    t.last = l[at]; t.sum += l[at]; t.n++; t.pos = t.sum / t.n; t.parts.push([l[a], l[b]]);
+  });
+  out.forEach(t => {
+    t.ends = []; t.parts.forEach(p => t.ends.push(p[0], p[1]));
+    const s = t.parts.sort((p, q) => p[0] - q[0]), j = [];
+    s.forEach(p => { const e = j[j.length - 1]; if (e && p[0] - e[1] <= 2.5) e[1] = Math.max(e[1], p[1]); else j.push(p.slice()); });
+    t.spans = j;
+  });
+  return out;
+}
+/* how much of [a,b] the line covers, 0..1 */
+function ruleCover(t, a, b) { let c = 0; t.spans.forEach(s => { c += Math.max(0, Math.min(b, s[1]) - Math.max(a, s[0])); }); return b > a ? c / (b - a) : 0; }
+
+/* the grids the lines form: [{ xs: [...], rows: [{ y1, y0, b: [line x ...] }], hl }] top to bottom */
+function ruledGrids(rules) {
+  if (!rules || rules.v.length < 3 || rules.v.length > 6000 || rules.h.length > 12000) return [];
+  /* a filled heading cell has no drawn border where its colour ends: its sides count when both stand on drawn vertical lines that reach it.
+     Word also paints the shade behind the words alone, a little inside the cell: those boxes say nothing about the grid */
+  const hard = joinRules(rules.v, 'x', 'y0', 'y1'), on = (x, q) => hard.some(t => Math.abs(t.pos - x) <= 2.5 && t.spans.some(p => p[0] <= q.y1 + 2 && p[1] >= q.y0 - 2));
+  const fv = [], fh = [];
+  (rules.boxes || []).forEach(q => { if (q.x1 - q.x0 > 8 && q.y1 - q.y0 > 5 && on(q.x0, q) && on(q.x1, q)) {
+    fv.push({ x: q.x0, y0: q.y0, y1: q.y1 }, { x: q.x1, y0: q.y0, y1: q.y1 }); fh.push({ y: q.y0, x0: q.x0, x1: q.x1 }, { y: q.y1, x0: q.x0, x1: q.x1 }); } });
+  const V = fv.length ? joinRules(rules.v.concat(fv), 'x', 'y0', 'y1') : hard, H = joinRules(rules.h.concat(fh), 'y', 'x0', 'x1');
+  /* row borders: the horizontal lines, and the heights where most of the vertical lines stop and start again (cells that have
+     side borders only are drawn one row at a time) */
+  let ys = H.map(t => t.pos);
+  const cand = []; V.forEach((t, i) => t.ends.forEach(y => cand.push({ y, i })));
+  cand.sort((p, q) => p.y - q.y);
+  for (let i = 0; i < cand.length;) {
+    let j = i; const who = new Set(); let sum = 0;
+    while (j < cand.length && cand[j].y - cand[i].y <= 1.6) { who.add(cand[j].i); sum += cand[j].y; j++; }
+    if (who.size >= 3) ys.push(sum / (j - i));
+    i = j;
+  }
+  ys.sort((p, q) => q - p);
+  ys = ys.filter((y, i) => i === 0 || ys[i - 1] - y > 0.01);
+  const lv = []; ys.forEach(y => { const l = lv[lv.length - 1]; if (l && l.y1 - y <= 4) { l.y0 = y; } else lv.push({ y1: y, y0: y }); });
+  const bands = [];
+  for (let i = 0; i + 1 < lv.length; i++) {
+    const y1 = lv[i].y0, y0 = lv[i + 1].y1;
+    if (y1 - y0 < 5) continue;
+    const b = V.filter(t => ruleCover(t, y0 + 0.8, y1 - 0.8) >= 0.8).map(t => t.pos);
+    const bx = []; b.forEach(x => { if (!bx.length || x - bx[bx.length - 1] > 5) bx.push(x); });
+    if (bx.length >= 2) bands.push({ y1, y0, b: bx });
+  }
+  const near = (x, set) => set.some(s => Math.abs(s - x) <= 2.5);
+  const inside = (p, q) => p.every(x => near(x, q));
+  const grids = []; let g = null;
+  bands.forEach(r => {
+    const same = g && Math.abs(g.rows[g.rows.length - 1].y0 - r.y1) <= 4.5 && Math.abs(g.xs[0] - r.b[0]) <= 2.5 && Math.abs(g.xs[g.xs.length - 1] - r.b[r.b.length - 1]) <= 2.5;
+    if (same && inside(r.b, g.xs)) { g.rows.push(r); return; }
+    /* more columns than so far: the rows above are titles over them, as long as they split nothing of their own */
+    if (same && inside(g.xs, r.b)) { g.xs = r.b; g.rows.push(r); return; }
+    g = { xs: r.b, rows: [r], H }; grids.push(g);
+  });
+  return grids;
+}
+
+/* how many columns the cell at row r, column c covers: 1, more for a merged cell, 0 when it lies under one */
+function tableSpan(b, r, c) {
+  const m = (b.merges || []).find(m => m.r === r && c >= m.c0 && c <= m.c1);
+  return m ? (c === m.c0 ? m.c1 - m.c0 + 1 : 0) : 1;
+}
+
+/* is the first row of a table its heading? A drawn table that goes on from the page before starts with data: a cell that is only a number or a date */
+function tableHasHead(b) {
+  return !b.infoGrid && !(b.ruled && b.rows[0].some(c => /\d/.test(c) && /^[-+(]?[\d.,:\/\-\s]+\)?\s*(?:%|CR|DR)?$/i.test(c.trim())));
+}
+/* the widths of a drawn table's columns in hundredths of its width, in the order of its cells; null for the others */
+function tableWidths(b) {
+  if (!b.ruled || !b.colX || b.colX.length !== b.rows[0].length) return null;
+  const w = b.colX.map(k => k.x1 - k.x0), sum = w.reduce((p, q) => p + q, 0) || 1;
+  if (b.rtl) w.reverse();
+  return w.map(x => x * 100 / sum);
+}
+
+/* the ruled tables among a page's lines, as { start, end, rows, rtl, aligns, colX, merges } like findTables gives them. A grid is
+   used only when every piece of text at its height lies in one of its cells, so no text can be lost by it. */
+function ruledTables(lines, rules) {
+  const arRe = /[\u0600-\u06FF]/, out = [];
+  ruledGrids(rules).forEach(g => {
+    const n = g.xs.length - 1;
+    if (n < 2 || g.rows.length < 2) return;
+    const top = g.rows[0].y1, bot = g.rows[g.rows.length - 1].y0, L = g.xs[0], R = g.xs[n];
+    const mid = l => l.y + (l.fs || 10) * 0.3;
+    let s = -1, e = -1;
+    for (let i = 0; i < lines.length; i++) if (mid(lines[i]) < top && mid(lines[i]) > bot) { if (s < 0) s = i; e = i; }
+    if (s < 0 || e === s) return;
+    /* columns with lines between them but none between the rows (many invoices): one tall box would glue all the rows together.
+       Three or more lines that fill most of the columns, with figures, are rows of their own; a line with less goes on with the row above */
+    const colOf = f => { let c = -1, bo = 0; for (let k = 0; k < n; k++) { const o = Math.min(f.x1, g.xs[k + 1]) - Math.max(f.x, g.xs[k]); if (o > bo) { bo = o; c = k; } } return c; };
+    const figure = t => /\d/.test(t) && !/\p{L}{4,}/u.test(t);
+    let frame = false, innerAll = 0, linesAll = 0;
+    const bandRows = [];
+    g.rows.forEach(r => {
+      const ls = lines.slice(s, e + 1).filter(l => mid(l) <= r.y1 && mid(l) >= r.y0), seen = []; let inner = 0;
+      ls.forEach(l => {
+        const by = new Map(); (l.frags || []).filter(f => f.str.trim() !== '').sort((p, q) => p.x - q.x).forEach(f => { const c = colOf(f); if (!by.has(c)) by.set(c, []); by.get(c).push(f); });
+        seen.push({ l, cols: [...by.keys()], fig: [...by.values()].some(fr => figure(fr.map(f => f.str).join(''))) });
+        if ([...by.values()].some(fr => fr.some((f, i) => i > 0 && f.x - fr[i - 1].x1 > Math.max((l.fs || 10) * 2.2, 14)))) inner++;
+      });
+      innerAll += inner; linesAll += ls.length;
+      if (inner >= 3) frame = true;   /* a box drawn round a table that has columns of its own inside */
+      /* words wrapped inside cells also stand side by side, but such a line never fills most of the columns */
+      const used = new Set(); seen.forEach(q => q.cols.forEach(c => used.add(c)));
+      const st = seen.filter(q => q.cols.length >= Math.max(2, used.size * 0.6)), starts = st.map(q => q.l);
+      if (starts.length < 3 || st.filter(q => q.fig).length < starts.length * 0.6) { bandRows.push(r); return; }
+      let y1 = r.y1;
+      starts.forEach((l, i) => { const y0 = i + 1 < starts.length ? starts[i + 1].y + (starts[i + 1].fs || 10) * 0.95 : r.y0; bandRows.push({ y1, y0, b: r.b }); y1 = y0; });
+    });
+    if (frame || (innerAll >= 3 && innerAll >= linesAll * 0.4)) return;   /* or a name and its figure in every drawn column */
+    g = { xs: g.xs, rows: bandRows, H: g.H };
+    const cells = g.rows.map(() => Array.from({ length: n }, () => []));
+    for (let i = s; i <= e; i++) {
+      const l = lines[i], fr = (l.frags || []).filter(f => f.str.trim() !== '');
+      const ri = g.rows.findIndex(r => mid(l) <= r.y1 && mid(l) >= r.y0);
+      if (ri < 0) return;
+      for (const f of fr) {
+        if (f.x1 < L - 2 || f.x > R + 2) return;
+        const c = colOf(f), bo = c < 0 ? 0 : Math.min(f.x1, g.xs[c + 1]) - Math.max(f.x, g.xs[c]);
+        if (c < 0) return;
+        /* a piece written right across a border is not a cell's text: this is no table */
+        if (f.x1 - f.x > 8 && bo < (f.x1 - f.x) * 0.6) return;
+        const cell = cells[ri][c]; let p = cell[cell.length - 1];
+        if (!p || p.l !== l) { p = { l, fr: [] }; cell.push(p); }
+        p.fr.push(f);
+      }
+    }
+    /* cells that cover several columns, or several rows (no line between them) */
+    const merges = [], grid = [];
+    const covered = (y, a, b) => g.H.some(t => Math.abs(t.pos - y) <= 4.5 && ruleCover(t, a + 1, b - 1) >= 0.5);
+    g.rows.forEach((r, ri) => {
+      const row = []; let c = 0;
+      const anyLine = ri > 0 && g.xs.some((x, k) => k < n && covered(r.y1, x, g.xs[k + 1]));   /* else these rows are told apart by their side borders only */
+      while (c < n) {
+        let d = c + 1; while (d < n && !r.b.some(x => Math.abs(x - g.xs[d]) <= 2.5)) d++;
+        let own = null;
+        if (anyLine && !covered(r.y1, g.xs[c], g.xs[d])) { const up = grid[ri - 1].find(q => q.c === c && q.d === d); if (up) own = up.own || up; }
+        const q = { c, d, parts: [], own };
+        for (let k = c; k < d; k++) cells[ri][k].forEach(p => { const w = (own || q).parts, z = w[w.length - 1]; if (z && z.l === p.l) z.fr = z.fr.concat(p.fr); else w.push(p); });
+        row.push(q); c = d;
+      }
+      grid.push(row);
+    });
+    let rows = grid.map((row, ri) => { const t = new Array(n).fill('');
+      row.forEach(q => { t[q.c] = q.parts.map(p => bidiCellText(p.fr)).join('\n').replace(/(\d-)\n(?=\d)/g, '$1').replace(/\s+/g, ' ').trim();   /* a date or number broken at its hyphen is one piece */ if (q.d - q.c > 1) merges.push({ r: ri, c0: q.c, c1: q.d - 1 }); }); return t; });
+    /* blank rows at either end are only border lines lying close together */
+    let a = 0, z = rows.length - 1; const blank = r => r.every(c => c === '');
+    while (a <= z && blank(rows[a])) a++; while (z > a && blank(rows[z])) z--;
+    /* and so is a blank row much lower than the rows with text */
+    const hs = g.rows.filter((r, i) => !blank(rows[i])).map(r => r.y1 - r.y0).sort((p, q) => p - q), low = (hs[hs.length >> 1] || 0) * 0.6;
+    const use = rows.map((r, i) => i).filter(i => i >= a && i <= z && !(blank(rows[i]) && g.rows[i].y1 - g.rows[i].y0 < low));
+    rows = use.map(i => rows[i]);
+    let mg = merges.filter(m => use.indexOf(m.r) >= 0).map(m => ({ r: use.indexOf(m.r), c0: m.c0, c1: m.c1 }));
+    const full = rows.filter(r => !blank(r));
+    if (full.length < 2 || full.filter(r => r.filter(c => c !== '').length >= 2).length < Math.max(2, full.length * 0.5)) return;
+    if (rows.some(r => r.some(c => c.length > 1200))) return;
+    /* columns with nothing in them anywhere are the space between double lines */
+    const keep = []; for (let c = 0; c < n; c++) if (rows.some(r => r[c] !== '') ) keep.push(c);
+    if (keep.length < 2) return;
+    const at = c => { let k = keep.findIndex(x => x >= c); return k < 0 ? keep.length - 1 : k; };
+    mg = mg.map(m => ({ r: m.r, c0: at(m.c0), c1: keep.filter(x => x <= m.c1).length - 1 })).filter(m => m.c1 > m.c0);
+    rows = rows.map(r => keep.map(c => r[c]));
+    const colX = keep.map(c => ({ x0: g.xs[c], x1: g.xs[c + 1] }));
+    /* direction: the language of the heading. A heading in both languages: the side its first column stands on (No., date,
+       description); else right to left when most rows have Arabic in them */
+    const count = (t, re) => (t.match(re) || []).length, la = /[A-Za-z]/g, ar = /[\u0600-\u06FF]/g;
+    const head = rows[0].join(' '), ha = count(head, ar), hl = count(head, la);
+    const lead = /^\W*(?:no|s\.? ?n|sl|sr|ser|serial|#|item|date|description|details|statement|particulars|م|ت|مسلسل|الرقم|رقم|التاريخ|تاريخ|البند|البيان|الوصف|وصف)(?![\p{L}\p{N}])/iu;
+    const plain = c => c.replace(/\u0640/g, '').trim(), hd = rows.find(r => r.filter(c => c !== '').length >= 2) || rows[0];
+    const lf = hd.length > 2 && lead.test(plain(hd[0])), rt = hd.length > 2 && lead.test(plain(hd[hd.length - 1]));
+    const rtl = ha > 0 && hl === 0 ? true : lf !== rt ? rt : full.filter(r => r.some(c => arRe.test(c))).length > full.length / 2;
+    let aligns = keep.map(c => { const cc = []; grid.slice(a, z + 1).forEach((row, ri) => row.forEach(q => { if (q.c === c && q.d === c + 1) q.parts.forEach(p => cc.push({ x0: Math.min.apply(null, p.fr.map(f => f.x)), x1: Math.max.apply(null, p.fr.map(f => f.x1)), head: ri === 0 })); })); return colAlignment(cc, lines[s].fs || 10) || (rtl ? 'right' : 'left'); });
+    if (rtl) {
+      const w = keep.length; rows = rows.map(r => r.slice().reverse()); aligns.reverse();
+      mg = mg.map(m => { const c0 = w - 1 - m.c1, c1 = w - 1 - m.c0, row = rows[m.r]; row[c0] = row[c1]; row[c1] = ''; return { r: m.r, c0, c1 }; });
+    }
+    out.push({ start: s, end: e, rows, rtl, aligns, colX, merges: mg, ruled: true });
+  });
+  /* two grids side by side share their lines: leave both to the other ways */
+  return out.filter((t, i) => !out.some((o, k) => k !== i && o.start <= t.end && t.start <= o.end));
+}
+
 function findTables(lines){
   const anchors=lines.map((l,i)=>({i,n:fragGroups(l).length})).filter(a=>a.n>=2);
   const out=[]; let ci=0;
@@ -790,11 +1035,19 @@ function buildBlocks() {
     };
     /* first pass: geometric multi-column tables (LTR from fragments, Arabic from cells) consume their lines */
     let fTables = [];
-    try { fTables = findTables(lines).sort((a, b) => a.start - b.start); } catch (e) { fTables = []; }
+    let drawn = [];
+    try { drawn = ruledTables(lines, (pagesHLines[pi] || []).rules).sort((a, b) => a.start - b.start); } catch (e) { console.warn('ruledTables', e); drawn = []; }
+    try {   /* tables with drawn lines first; the lines between them are searched by their gaps as before */
+      let from = 0;
+      const gaps = to => { if (to > from) findTables(lines.slice(from, to)).forEach(t => { t.start += from; t.end += from; fTables.push(t); }); };
+      drawn.forEach(t => { gaps(t.start); fTables.push(t); from = t.end + 1; });
+      gaps(lines.length);
+      fTables.sort((a, b) => a.start - b.start);
+    } catch (e) { fTables = drawn; }
     let cursor = 0;
     fTables.forEach(t => {
       handleSegment(cursor, t.start);
-      blk.push({ type:'table', rows: t.rows, ncols: t.rows[0].length, rtl: !!t.rtl, aligns: t.aligns,
+      blk.push({ type:'table', rows: t.rows, ncols: t.rows[0].length, rtl: !!t.rtl, aligns: t.aligns, merges: t.merges, ruled: t.ruled,
                  colX: t.colX, yTop: lines[t.start].y, yBot: lines[t.end].y,
                  page: pi, firstOfPage: !blk.some(b2 => b2.page === pi) });
       cursor = t.end + 1;

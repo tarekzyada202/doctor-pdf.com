@@ -407,8 +407,8 @@ html[lang="en"] .priv-cta .ar{display:none}
 <script>/* if /js/dpdf-continue.js did not load (a failed or blocked request) the tool still works, with no window */window.DpdfContinue||(window.DpdfContinue={ready:Promise.resolve(false),outName:function(n,s){n=String(n==null?'':n).replace(/\.pdf$/i,'');if(!n.trim())n='document';if(s&&n.slice(-s.length)!==s)n+=s;return n+'.pdf'},accept:function(){},offer:function(){return Promise.resolve()},done:function(){return Promise.resolve()},forget:function(){},open:function(){}});</script>
 
 <script src="/js/ar-text.js?v=20261210c"></script>
-<script src="/js/pdf-layout.js?v=20261210c"></script>
-<script src="/js/xlsx-writer.js?v=20261211a"></script>
+<script src="/js/pdf-layout.js?v=20261212a"></script>
+<script src="/js/xlsx-writer.js?v=20261212a"></script>
 <script>
 // ══════════════════════════════════════════
 // TRANSLATIONS
@@ -712,11 +712,16 @@ function joinTables(list) {
   const isLast = list.map((t, i) => !list.some((o, k) => k > i && o.page === t.page));
   const out = [];
   list.forEach((t, i) => {
-    const prev = out[out.length - 1];
+    let prev = out[out.length - 1];
+    /* a table with drawn lines that comes back with the same heading on the next page goes on, even when a page header, a
+       footer or a small table stands between the two parts (a bank statement, A-057) */
+    const back = t.ruled && t.rows[0] && t.rows[0].length >= 3 && !hasNumber(t.rows[0])
+      ? out.find(o => list[o.lastIdx].ruled && list[o.lastIdx].page === t.page - 1 && normRow(o.rows[0]) === normRow(t.rows[0])) : null;
+    if (back) prev = back;
     const lastT = prev ? list[prev.lastIdx] : null;
     const nextPage = prev && isLast[prev.lastIdx] && isFirst[i] && t.page === lastT.page + 1;
     const samePageNext = prev && t.page === lastT.page && prev.lastIdx === i - 1;   /* a table split in two on the same page */
-    if ((nextPage || samePageNext) && t.rows[0] && prev.rows[0] && t.rows[0].length === prev.rows[0].length) {
+    if ((back || nextPage || samePageNext) && t.rows[0] && prev.rows[0] && t.rows[0].length === prev.rows[0].length) {
       const sameHeader = normRow(t.rows[0]) === normRow(prev.rows[0]);
       const startsWithData = t.rows[0].some(c => DpdfXlsx.parseNumber(String(c)));
       if (sameHeader || startsWithData) {
@@ -898,6 +903,7 @@ function pageSheets(content, numbers) {
           flush();
           entries.push(b);
           if (rows.length && lastRef !== b) rows.push([]);
+          (b.merges || []).forEach(m => merges.push({ r: m.r + rows.length, c0: m.c0, c1: m.c1 }));
           tableRows(b, numbers).forEach(r => rows.push(r));
           lastRef = b;
           return;

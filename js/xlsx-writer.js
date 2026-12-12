@@ -24,6 +24,11 @@
     var s = westernDigits(text.trim());
     if (!s || s.length > 32) return null;
     var neg = false, pct = false, cur = null, m;
+    /* a bank balance "1,234.56 CR" / "1,234.56 DR": a number that still shows its letters; DR is owed, so below zero (A-057) */
+    if ((m = /^(\d{1,3}(?:,\d{3})+\.\d{2}|\d{1,12}\.\d{2})(\s*)(CR|DR)\.?$/i.exec(s))) {
+      var tail = fmtQuote((m[2] ? ' ' : '') + m[3]), amount = parseFloat(m[1].replace(/,/g, '')), dr = /^d/i.test(m[3]);
+      return { value: dr ? -amount : amount, fmt: 'cur', code: '#,##0.00' + tail + ';' + (dr ? '' : '-') + '#,##0.00' + tail };
+    }
     if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1).trim(); }
     if (/^[-−]/.test(s) && CUR_PRE.test(s.slice(1).trim())) { neg = !neg; s = s.slice(1).trim(); }
     if ((m = CUR_PRE.exec(s)) && /\d/.test(m[3]) && !/\d/.test(m[1])) { cur = { sym: m[1], sp: m[2] ? ' ' : '', pre: true }; s = m[3].trim(); }
