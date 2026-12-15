@@ -1079,7 +1079,24 @@ async function rasterPageInto(out,p){
   const page=out.addPage([p.nativeW,p.nativeH]);
   page.drawImage(emb,{x:0,y:0,width:p.nativeW,height:p.nativeH});
 }
-/* draw one annotation object onto a pdf-lib page (rotation-0 pages). pageH = page height in points. */
+/* the part of a page a viewer shows: pdf.js's page.view, the crop box inside the media box. Its corner need not be (0,0):
+   an invoice with /MediaBox [-8.39 8.39 586.81 850.07] got every edit saved 8.39 pt right and 8.39 pt down (A-063) */
+function visibleBox(page){
+  const n=b=>({x:Math.min(b.x,b.x+b.width),y:Math.min(b.y,b.y+b.height),w:Math.abs(b.width),h:Math.abs(b.height)});
+  const m=n(page.getMediaBox());let c=m;try{c=n(page.getCropBox());}catch(e){}
+  const x0=Math.max(m.x,c.x),y0=Math.max(m.y,c.y),x1=Math.min(m.x+m.w,c.x+c.w),y1=Math.min(m.y+m.h,c.y+c.h);
+  return (x1>x0&&y1>y0)?{x:x0,y:y0,width:x1-x0,height:y1-y0}:{x:m.x,y:m.y,width:m.w,height:m.h};
+}
+/* draw a page's annotation objects: they are measured from the top-left corner of the visible box, so they are drawn in a
+   frame moved to that box's corner, and the box's own height is the page height (A-063) */
+async function drawObjsPdf(doc,page,objs,getFont){
+  if(!objs.length)return;
+  const vb=visibleBox(page),moved=vb.x!==0||vb.y!==0;
+  if(moved)page.pushOperators(PDFLib.pushGraphicsState(),PDFLib.concatTransformationMatrix(1,0,0,1,vb.x,vb.y));
+  for(const o of objs){try{await drawObjPdf(doc,page,vb.height,o,getFont);}catch(e){objLost++;console.warn("edit-pdf: an object was not saved",o.type,e);}}
+  if(moved)page.pushOperators(PDFLib.popGraphicsState());
+}
+/* draw one annotation object onto a pdf-lib page (rotation-0 pages). pageH = height of the visible box in points. */
 async function drawObjPdf(out,page,H,o,getFont){
   if(o._hide)return;
   const col=hexToRgb(o.color), RGB=PDFLib.rgb;
@@ -1133,7 +1150,7 @@ async function exportWithForm(){
   if(st.lost.length)showToast(tr('tFormLost').replace('{n}',st.lost.length),'error');
   const srcPages=src.getPages();const fontCache={};
   const getFont=async(n)=>{if(!fontCache[n])fontCache[n]=await src.embedFont(PDFLib.StandardFonts[n]);return fontCache[n];};
-  for(let i=0;i<pages.length;i++){const p=pages[i];const page=srcPages[p.origIndex];if(!page)continue;const H=page.getHeight();for(const o of p.objects){try{await drawObjPdf(src,page,H,o,getFont);}catch(e){objLost++;console.warn("edit-pdf: an object was not saved",o.type,e);}}}
+  for(let i=0;i<pages.length;i++){const p=pages[i];const page=srcPages[p.origIndex];if(!page)continue;await drawObjsPdf(src,page,p.objects,getFont);}
   return await DpdfForm.save(src,st);
 }
 
@@ -1168,8 +1185,7 @@ async function doSave(){
       try{if(copied.has(p.origIndex)){page=out.addPage(copied.get(p.origIndex));copied.delete(p.origIndex);}
           else{const cp=await out.copyPages(src,[p.origIndex]);page=out.addPage(cp[0]);}}   /* one page alone: the group copy failed, or the page is there twice */
       catch(e){await rasterPageInto(out,p);continue;}
-      const H=page.getHeight();
-      for(const o of p.objects){try{await drawObjPdf(out,page,H,o,getFont);}catch(e){objLost++;console.warn("edit-pdf: an object was not saved",o.type,e);}}
+      await drawObjsPdf(out,page,p.objects,getFont);
     }
     setProgress(96,tr('T_save'));
     finishSave(await out.save());

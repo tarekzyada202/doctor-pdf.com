@@ -820,6 +820,14 @@ function zoomStep(d){if(d>0){const n=ZOOM_STEPS.find(z=>z>zoom+.01);zoomSet(n||3
 function zoomReset(){zoomSet(1);}
 
 // SAVE
+/* the part of a page a viewer shows: pdf.js's page.view, the crop box inside the media box. Its corner need not be (0,0):
+   an invoice with /MediaBox [-8.39 8.39 586.81 850.07] got every edit saved 8.39 pt right and 8.39 pt down (A-063) */
+function visibleBox(page){
+  const n=b=>({x:Math.min(b.x,b.x+b.width),y:Math.min(b.y,b.y+b.height),w:Math.abs(b.width),h:Math.abs(b.height)});
+  const m=n(page.getMediaBox());let c=m;try{c=n(page.getCropBox());}catch(e){}
+  const x0=Math.max(m.x,c.x),y0=Math.max(m.y,c.y),x1=Math.min(m.x+m.w,c.x+c.w),y1=Math.min(m.y+m.h,c.y+c.h);
+  return (x1>x0&&y1>y0)?{x:x0,y:y0,width:x1-x0,height:y1-y0}:{x:m.x,y:m.y,width:m.w,height:m.h};
+}
 async function doSave(){
   if(!pdfBytes||!pdfPages.some(p=>p.sigs.length)){showToast('No signatures placed','error');return;}
   const btn=document.getElementById('saveBtn');btn.disabled=true;
@@ -837,9 +845,9 @@ async function doSave(){
       for(const sig of pdfPages[pi].sigs){
         const b64=sig.dataUrl.split(',')[1];const bin=atob(b64);const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
         const img=await pdf.embedPng(bytes);
-        const pg=pages[pi];const pw=pg.getWidth(),ph=pg.getHeight();
+        const pg=pages[pi];const vb=visibleBox(pg),pw=vb.width,ph=vb.height;   /* the place was picked on the visible page (A-063) */
         const sw=pw*sig.wPct;const sh=sw*(img.height/img.width);
-        pg.drawImage(img,{x:pw*sig.xPct,y:ph-(ph*sig.yPct)-sh,width:sw,height:sh,opacity:sig.opacity});
+        pg.drawImage(img,{x:vb.x+pw*sig.xPct,y:vb.y+ph-(ph*sig.yPct)-sh,width:sw,height:sh,opacity:sig.opacity});
       }
     }
     setProgress(85,'جارٍ الحفظ…');const out=await pdf.save();
