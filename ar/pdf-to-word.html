@@ -838,12 +838,49 @@ async function downloadDocx() {
     const bd = { style: BorderStyle.SINGLE, size: 4, color: '999999' };
     const cellBorders = { top: bd, bottom: bd, left: bd, right: bd };
 
+    /* A-059: Word shows the digits of a w:rtl run one group at a time and turns round the groups a «/», «-», «+» or «\»
+       joins: «12/12/2026» typed in an Arabic line shows 2026/12/12 (measured in Word itself 2026-12-16; «.», «,» and «:»
+       keep a number whole, Arabic-Indic digits and «A1/B2» are shown as written). The text holds such a number as the page
+       shows it, so in a right-to-left paragraph each such group goes in a run of its own without w:rtl, where Word shows it
+       as written. Numbers a mark or a space only touches on one side («-1», «50%», «1946 - 1964») stay in the Arabic run:
+       Word already shows those as the page does. */
+    const WORD_NUM = /[0-9]+(?:[.,:\/\-+\\][0-9]+)*/g;
+    function wordLtrSpans(s) {
+      const out = [];
+      for (const m of s.matchAll(WORD_NUM)) {
+        if (!/[0-9][\/\-+\\][0-9]/.test(m[0])) continue;
+        const a = m.index, b = a + m[0].length;
+        if (/[A-Za-z][.,:\/\-+\\]?$/.test(s.slice(Math.max(0, a - 2), a)) || /^[.,:\/\-+\\]?[A-Za-z]/.test(s.slice(b, b + 2))) continue;
+        out.push([a, b]);
+      }
+      return out;
+    }
+    /* the runs of a right-to-left paragraph cut where such a group starts and ends (a group may cross runs: Word draws
+       «2026», «/», «12» as pieces of their own): [{ run, text, rtl }] in the runs' order */
+    function wordPieces(runs, textOf) {
+      const texts = runs.map(textOf), all = texts.join(''), spans = wordLtrSpans(all), out = [];
+      let at = 0;
+      runs.forEach((r, i) => {
+        const end = at + texts[i].length, cuts = [at, end];
+        spans.forEach(([a, b]) => { if (a > at && a < end) cuts.push(a); if (b > at && b < end) cuts.push(b); });
+        cuts.sort((x, y) => x - y);
+        if (end === at) out.push({ run: r, text: '', rtl: true });
+        for (let k = 0; k + 1 < cuts.length; k++) {
+          const a = cuts[k], b = cuts[k + 1];
+          if (b > a) out.push({ run: r, text: all.slice(a, b), rtl: !spans.some(([x, y]) => a >= x && b <= y) });
+        }
+        at = end;
+      });
+      return out;
+    }
+
     function paraBlock(p) {
-      const runs = p.runs.map(r => new TextRun({
-        text: r.str,
+      const pieces = p.rtl ? wordPieces(p.runs, r => r.str) : p.runs.map(r => ({ run: r, text: r.str, rtl: false }));
+      const runs = pieces.map(({ run: r, text, rtl }) => new TextRun({
+        text: text,
         bold: styles && r.bold ? true : undefined,
         italics: styles && r.ital ? true : undefined,
-        rightToLeft: p.rtl ? true : undefined,
+        rightToLeft: rtl ? true : undefined,
         font: r.fam || undefined,
         color: (r.color && !nearBlack(r.color)) ? r.color : (p.head ? '000000' : undefined),
         size: Math.max(16, Math.min(72, Math.round(r.fs) * 2))
@@ -877,7 +914,8 @@ async function downloadDocx() {
             children: [ new Paragraph({
               bidirectional: isRtl ? true : undefined,
               alignment: jcFor(ca, isRtl),
-              children: [ new TextRun({ text: cellText, bold: boldCell ? true : undefined, rightToLeft: isRtl ? true : undefined }) ]
+              children: (isRtl ? wordPieces([cellText], t => t) : [{ text: cellText, rtl: false }])
+                .map(q => new TextRun({ text: q.text, bold: boldCell ? true : undefined, rightToLeft: q.rtl ? true : undefined }))
             }) ]
           });
         }).filter(Boolean)
@@ -906,8 +944,8 @@ async function downloadDocx() {
           bidirectional: f.rtl ? true : undefined,
           alignment: f.rtl ? undefined : AlignmentType.LEFT,
           spacing: { before: 0, after: 0 },
-          children: f.runs.map(r => new TextRun({ text: r.str, bold: styles && r.bold ? true : undefined, italics: styles && r.ital ? true : undefined,
-            rightToLeft: f.rtl ? true : undefined, font: r.fam || undefined, color: (r.color && !nearBlack(r.color)) ? r.color : undefined,
+          children: (f.rtl ? wordPieces(f.runs, r => r.str) : f.runs.map(r => ({ run: r, text: r.str, rtl: false }))).map(({ run: r, text, rtl }) => new TextRun({ text: text, bold: styles && r.bold ? true : undefined, italics: styles && r.ital ? true : undefined,
+            rightToLeft: rtl ? true : undefined, font: r.fam || undefined, color: (r.color && !nearBlack(r.color)) ? r.color : undefined,
             size: Math.max(10, Math.min(144, Math.round((r.fs || f.fs) * 2))) }))
         }));
       });
