@@ -391,7 +391,7 @@ html[lang="en"] .help-cta .ar{display:none}
 <script>/* if /js/dpdf-continue.js did not load (a failed or blocked request) the tool still works, with no window */window.DpdfContinue||(window.DpdfContinue={ready:Promise.resolve(false),outName:function(n,s){n=String(n==null?'':n).replace(/\.pdf$/i,'');if(!n.trim())n='document';if(s&&n.slice(-s.length)!==s)n+=s;return n+'.pdf'},accept:function(){},offer:function(){return Promise.resolve()},done:function(){return Promise.resolve()},forget:function(){},open:function(){}});</script>
 
 <script src="/js/ar-text.js?v=20261212a"></script>
-<script src="/js/pdf-layout.js?v=20261212b"></script>
+<script src="/js/pdf-layout.js?v=20261217a"></script>
 <script>
 // ══════════════════════════════════════════
 // TRANSLATIONS
@@ -837,6 +837,13 @@ async function downloadDocx() {
     };
     const bd = { style: BorderStyle.SINGLE, size: 4, color: '999999' };
     const cellBorders = { top: bd, bottom: bd, left: bd, right: bd };
+    /* A-065: Word will not open a .docx that holds a character XML 1.0 forbids (the C0 controls but tab / line feed /
+       carriage return, U+FFFE, U+FFFF, a surrogate standing alone - a book's ToUnicode map gave U+FFFF round its list
+       numbers). pdf-layout.js leaves them out of the page text; every run the document gets passes here too, text and
+       font name, whatever path it came by. */
+    const XML_BAD = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+    const xmlSafe = v => typeof v === 'string' ? v.replace(XML_BAD, '') : v;
+    const Run = o => new TextRun(Object.assign({}, o, { text: xmlSafe(o.text), font: xmlSafe(o.font) }));
 
     /* A-059: Word shows the digits of a w:rtl run one group at a time and turns round the groups a «/», «-», «+» or «\»
        joins: «12/12/2026» typed in an Arabic line shows 2026/12/12 (measured in Word itself 2026-12-16; «.», «,» and «:»
@@ -876,7 +883,7 @@ async function downloadDocx() {
 
     function paraBlock(p) {
       const pieces = p.rtl ? wordPieces(p.runs, r => r.str) : p.runs.map(r => ({ run: r, text: r.str, rtl: false }));
-      const runs = pieces.map(({ run: r, text, rtl }) => new TextRun({
+      const runs = pieces.map(({ run: r, text, rtl }) => Run({
         text: text,
         bold: styles && r.bold ? true : undefined,
         italics: styles && r.ital ? true : undefined,
@@ -915,7 +922,7 @@ async function downloadDocx() {
               bidirectional: isRtl ? true : undefined,
               alignment: jcFor(ca, isRtl),
               children: (isRtl ? wordPieces([cellText], t => t) : [{ text: cellText, rtl: false }])
-                .map(q => new TextRun({ text: q.text, bold: boldCell ? true : undefined, rightToLeft: q.rtl ? true : undefined }))
+                .map(q => Run({ text: q.text, bold: boldCell ? true : undefined, rightToLeft: q.rtl ? true : undefined }))
             }) ]
           });
         }).filter(Boolean)
@@ -944,7 +951,7 @@ async function downloadDocx() {
           bidirectional: f.rtl ? true : undefined,
           alignment: f.rtl ? undefined : AlignmentType.LEFT,
           spacing: { before: 0, after: 0 },
-          children: (f.rtl ? wordPieces(f.runs, r => r.str) : f.runs.map(r => ({ run: r, text: r.str, rtl: false }))).map(({ run: r, text, rtl }) => new TextRun({ text: text, bold: styles && r.bold ? true : undefined, italics: styles && r.ital ? true : undefined,
+          children: (f.rtl ? wordPieces(f.runs, r => r.str) : f.runs.map(r => ({ run: r, text: r.str, rtl: false }))).map(({ run: r, text, rtl }) => Run({ text: text, bold: styles && r.bold ? true : undefined, italics: styles && r.ital ? true : undefined,
             rightToLeft: rtl ? true : undefined, font: r.fam || undefined, color: (r.color && !nearBlack(r.color)) ? r.color : undefined,
             size: Math.max(10, Math.min(144, Math.round((r.fs || f.fs) * 2))) }))
         }));
@@ -977,7 +984,7 @@ async function downloadDocx() {
         const sc = totalW > 600 ? 600/totalW : 1;
         const kids = [];
         items.forEach((it,ii) => {
-          if (ii>0) kids.push(new TextRun({ text: '   ' }));
+          if (ii>0) kids.push(Run({ text: '   ' }));
           kids.push(new ImageRun({ data: it.bytes, transformation: { width: Math.max(1,Math.round(it.dispW*sc)), height: Math.max(1,Math.round(it.dispH*sc)) } }));
         });
         children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 60, after: 60 }, children: kids }));

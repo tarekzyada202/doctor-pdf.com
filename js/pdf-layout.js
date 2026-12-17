@@ -117,8 +117,11 @@ function pageToLines(page, content, pageW, colors) {
     const shearAmt = Math.abs(t[2]) / (Math.abs(t[3]) || sx0);  /* italic shear: tan(slant) */
     if (rotAmt > 0.15 || shearAmt > 0.6) continue;
     const skewItal = shearAmt > 0.15;                           /* faux-italic via matrix skew */
+    /* characters XML 1.0 forbids never reach the .docx / .xlsx (A-065: a book's ToUnicode map gives U+FFFF round its list
+       numbers, and Word will not open a document that holds one): the C0 controls but tab / line feed / carriage return,
+       U+FFFE, U+FFFF and a surrogate standing alone; DEL too */
     const str = (it.str.normalize ? it.str.normalize('NFKC') : it.str)
-      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '');
     if (str === '') continue; /* spacing is rebuilt from x-gaps below */
     const fs = Math.abs(t[3]) || Math.abs(t[0]) || it.height || 12;
     let fname = '';
