@@ -190,6 +190,19 @@ html[lang="en"] .priv-cta .ar{display:none}
 .badge-light{background:var(--success-light);color:var(--success)}
 .badge-mid{background:var(--primary-light);color:var(--primary)}
 .badge-max{background:var(--danger-light);color:var(--danger)}
+/* the size each level gives this file, worked out before Compress is pressed */
+.level-est{font-size:12px;font-weight:500;color:var(--text2);margin-top:4px;line-height:1.4;font-variant-numeric:tabular-nums}
+.level-est bdi{font-weight:700;color:var(--text)}
+[data-theme="dark"] .level-opt.active .level-est{color:#d4d4d8}
+/* the badges now carry this file's numbers: colours dark enough to read (4.5:1) on their own backgrounds */
+.badge-light{color:#15803d}.badge-mid{color:#4338ca}.badge-max{color:#b91c1c}
+[data-theme="dark"] .badge-light{color:#4ade80}[data-theme="dark"] .badge-mid{color:#a5b4fc}[data-theme="dark"] .badge-max{color:#f87171}
+.level-est.calc::before{content:'';display:inline-block;width:9px;height:9px;border:1.5px solid currentColor;border-inline-end-color:transparent;border-radius:50%;margin-inline-end:6px;vertical-align:-1px;animation:estSpin .8s linear infinite}
+@keyframes estSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.level-est.calc::before{animation:none}}
+.level-est.later::before{display:none}
+.level-est bdi,.level-badge bdi{direction:ltr;unicode-bidi:isolate}
+.est-note{font-size:11px;color:var(--text2);margin-top:10px;line-height:1.5}
 
 .info-box{background:var(--primary-light);border:1px solid var(--primary);border-radius:var(--radius-sm);padding:10px 12px;font-size:12px;color:var(--primary);line-height:1.6;display:flex;gap:8px}
 .info-box svg{width:14px;height:14px;flex-shrink:0;margin-top:1px}
@@ -372,6 +385,7 @@ html[lang="en"] .priv-cta .ar{display:none}
           <div class="level-info">
             <div class="level-name" id="T_lvlLightName">جودة عالية</div>
             <div class="level-desc" id="T_lvlLightDesc">ضغط خفيف، أفضل جودة بصرية</div>
+            <div class="level-est" id="est-light" hidden></div>
           </div>
           <span class="level-badge badge-light" id="T_lvlLightBadge">~٣٠٪</span>
         </div>
@@ -380,6 +394,7 @@ html[lang="en"] .priv-cta .ar{display:none}
           <div class="level-info">
             <div class="level-name" id="T_lvlBalName">متوازن</div>
             <div class="level-desc" id="T_lvlBalDesc">موصى به لمعظم الملفات</div>
+            <div class="level-est" id="est-balanced" hidden></div>
           </div>
           <span class="level-badge badge-mid" id="T_lvlBalBadge">~٥٠٪</span>
         </div>
@@ -388,10 +403,12 @@ html[lang="en"] .priv-cta .ar{display:none}
           <div class="level-info">
             <div class="level-name" id="T_lvlMaxName">أقصى ضغط</div>
             <div class="level-desc" id="T_lvlMaxDesc">أصغر حجم، جودة أقل</div>
+            <div class="level-est" id="est-max" hidden></div>
           </div>
           <span class="level-badge badge-max" id="T_lvlMaxBadge">~٧٠٪</span>
         </div>
       </div>
+      <div class="est-note" id="estNote" hidden></div>
     </div>
 
     <div class="panel-section">
@@ -469,6 +486,9 @@ const LANGS = {
     T_lvlMaxName:'Maximum',T_lvlMaxDesc:'Smallest size, lower quality',T_lvlMaxBadge:'~70%',
     T_infoBox:'Recompresses images while keeping text. Tick “keep text” to always preserve the selectable text layer.',
     T_keepText:'Keep selectable text (a bit larger)',
+    E_calc:'Working out the size…',E_after:'Size after:',E_same:'Stays the same size',E_pick:'Select it to see its size',
+    E_note:'Worked out in your browser — Compress gives you exactly this size.',
+    E_noteApprox:'≈ is an estimate from some of the pages; the exact size shows after you compress.',
     T_privacyInfo:'All processing happens locally in your browser. No files are ever uploaded to any server.',
     T_compressBtn:'Compress PDF',
     T_downloadBtn:'Download Compressed PDF',
@@ -497,6 +517,9 @@ const LANGS = {
     T_lvlMaxName:'أقصى ضغط',T_lvlMaxDesc:'أصغر حجم، جودة أقل',T_lvlMaxBadge:'~٧٠٪',
     T_infoBox:'يعيد ضغط الصور مع الحفاظ على النص. فعّل "احتفظ بالنص" لإبقاء طبقة النص القابلة للتحديد دائماً.',
     T_keepText:'احتفظ بالنص القابل للتحديد (حجم أكبر قليلاً)',
+    E_calc:'جارٍ حساب الحجم…',E_after:'الحجم بعد الضغط:',E_same:'سيبقى بنفس الحجم',E_pick:'اختره لترى حجمه',
+    E_note:'محسوبة داخل متصفحك — زر الضغط يعطيك هذا الحجم بالضبط.',
+    E_noteApprox:'علامة ≈ تعني تقديراً من بعض الصفحات؛ الحجم الدقيق يظهر بعد الضغط.',
     T_privacyInfo:'كل المعالجة تتم محلياً في متصفحك. لا تُرفع أي ملفات إلى أي خادم.',
     T_compressBtn:'ضغط الملف',
     T_downloadBtn:'تحميل الملف المضغوط',
@@ -587,8 +610,10 @@ function bindEvents() {
       document.querySelectorAll('.level-opt').forEach(o => o.classList.remove('active'));
       opt.classList.add('active');
       currentLevel = opt.dataset.level;
+      showEstimates(); if (job) pump(job);   /* the level looked at is worked out first */
     };
   });
+  document.getElementById('keepText').addEventListener('change', () => { showEstimates(); if (job) pump(job); });
 
   // Drag & drop
   document.addEventListener('dragenter', (e) => {
@@ -628,6 +653,7 @@ function handleFile(f) {
   document.getElementById('downloadBtn').style.display = 'none';
   document.getElementById('resetBtn').style.display = 'none';
   document.getElementById('compressBtn').disabled = false;
+  startJob(f);
 }
 
 function formatSize(b) {
@@ -656,8 +682,60 @@ function loadQpdfScript(){
   });
   return _qpdfScript;
 }
-/* fresh module instance per run — re-running main() in one Emscripten instance is unsafe */
+/* qpdf works in a worker of its own, so the page never freezes while it runs (it runs while the visitor is still
+   choosing a level). The worker is built from the qpdf script fetched with its SRI hash. If no worker can be made,
+   qpdf runs on the page as before — the same engine and the same options give the same file. */
+const QPDF_WORKER_TAIL = `
+self.onmessage = async function (e) {
+  var m = e.data, out = null, rc = 2;
+  if (m.ping) { self.postMessage({ ready:true }); return; }
+  try {
+    var q = await Module({ locateFile:function(){ return ${JSON.stringify(QPDF_WASM)}; }, print:function(){}, printErr:function(){} });
+    q.FS.writeFile('/in.pdf', new Uint8Array(m.bytes));
+    try { rc = q.callMain(m.args); } catch (x) { rc = (x && typeof x.status === 'number') ? x.status : 2; }
+    if (rc === 0 || rc === 3) { try { out = q.FS.readFile('/out.pdf'); } catch (x) { out = null; } }
+  } catch (x) { out = null; rc = 2; }
+  if (out && out.length) self.postMessage({ id:m.id, rc:rc, out:out }, [out.buffer]);
+  else self.postMessage({ id:m.id, rc:rc, out:null });
+};`;
+let _qpdfWorker = null, _qpdfSeq = 0;
+const _qpdfWait = new Map();
+function qpdfWorker() {
+  if (_qpdfWorker) return _qpdfWorker;
+  _qpdfWorker = (async () => {
+    try {
+      if (typeof Worker !== 'function') return null;
+      const r = await fetch(QPDF_JS, { integrity:QPDF_JS_SRI, mode:'cors', credentials:'omit' });
+      if (!r.ok) return null;
+      const url = URL.createObjectURL(new Blob([await r.text(), '\n;', QPDF_WORKER_TAIL], { type:'text/javascript' }));
+      const w = new Worker(url);
+      await new Promise((res, rej) => {
+        const to = setTimeout(() => rej(new Error('qpdf worker silent')), 15000);
+        w.onmessage = e => { if (e.data && e.data.ready) { clearTimeout(to); res(); } };
+        w.onerror = e => { clearTimeout(to); rej(e); };
+        w.postMessage({ ping:true });
+      });
+      const lost = () => { _qpdfWorker = null; _qpdfWait.forEach(f => f({ lost:true })); _qpdfWait.clear(); try { w.terminate(); } catch(x) {} };
+      w.onmessage = e => { const f = _qpdfWait.get(e.data.id); if (f) { _qpdfWait.delete(e.data.id); f(e.data); } };
+      w.onerror = lost; w.onmessageerror = lost;
+      return w;
+    } catch(e) { return null; }
+  })();
+  return _qpdfWorker;
+}
 async function qpdfOptimize(bytes, jpegQ) {
+  const args = ['--object-streams=generate','--compress-streams=y','--recompress-flate','--compression-level=9',
+                '--optimize-images','--jpeg-quality='+jpegQ,'/in.pdf','/out.pdf'];
+  const w = await qpdfWorker();
+  if (w) {
+    const copy = (bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)).slice();   /* a copy goes to the worker; the caller keeps its own bytes */
+    const m = await new Promise(res => { const id = ++_qpdfSeq; _qpdfWait.set(id, res); w.postMessage({ id:id, bytes:copy.buffer, args:args }, [copy.buffer]); });
+    if (!m.lost) return (m.rc === 0 || m.rc === 3) && m.out && m.out.length ? m.out : null;
+  }
+  return qpdfOnPage(bytes, jpegQ);
+}
+/* fresh module instance per run — re-running main() in one Emscripten instance is unsafe */
+async function qpdfOnPage(bytes, jpegQ) {
   await loadQpdfScript();
   const q = await Module({ locateFile:function(){ return QPDF_WASM; }, print:function(){}, printErr:function(){} });
   q.FS.writeFile('/in.pdf', bytes);
@@ -672,11 +750,308 @@ async function qpdfOptimize(bytes, jpegQ) {
 }
 
 // ══════════════════════════════════════════
-// COMPRESS — dual strategy
+// COMPRESS — every way below is tried and the smallest file wins:
+//   s1  pdf-lib structure compression (the same for every level)
+//   s2  JPEG images re-encoded smaller, text and vectors kept
+//   s4  qpdf on top of s2 — also recompresses non-JPEG (Flate/Indexed) images, text kept
+//   s3  every page drawn as a picture (smallest; drops the selectable text) — not when "keep text" is on
+// The work starts as soon as a file is chosen, for every level, so the panel shows the size each level
+// gives BEFORE Compress is pressed. Each result is kept: Compress then hands over that very file, so the
+// size shown is the size downloaded. A page is drawn once for all three levels (pdf.js keeps its decoded
+// images between the three drawings). Big files get only what is cheap ahead of time (see the limits).
 // ══════════════════════════════════════════
-async function compressPDF() {
-  if(!uploadedFile) return;
+const LEVELS = ['light','balanced','max'];
+const AHEAD_MAX_BYTES = 40*1048576;  /* a bigger file: only the level looked at gets its text-keeping result ahead */
+const AHEAD_MAX_PAGES = 60;          /* more pages: the page pictures are measured on a sample and shown with ≈ */
+const SAMPLE_PAGES    = 12;          /* pages in that sample, spread over the file */
+let job = null;
 
+function cancelled(){ const e = new Error('cancelled'); e.cancelled = true; return e; }
+function keepOn(){ const k = document.getElementById('keepText'); return k ? k.checked : false; }
+
+function startJob(f) {
+  stopJob();
+  const j = job = { file:f, size:f.size, bytes:null, plain:null, pages:0, err:null, s1:null, text:{},
+    rast:{ pdf:null, n:0, order:null, next:0, dims:[], jpg:{ light:[], balanced:[], max:[] }, sum:{ light:0, balanced:0, max:0 }, out:{}, err:null, done:false },
+    want:null, waiters:[], running:false, stopped:false, show:false };
+  showEstimates();
+  f.arrayBuffer().then(b => { if (j.stopped) return; j.bytes = b; pump(j); },
+                       e => { if (j.stopped) return; j.err = e; changed(j); });
+}
+function stopJob() {
+  const j = job; if (!j) return;
+  job = null; j.stopped = true;
+  if (j.rast.pdf) { try { j.rast.pdf.destroy(); } catch(e) {} j.rast.pdf = null; }
+  changed(j);
+}
+async function tick(j) { await new Promise(r=>setTimeout(r,0)); if (j.stopped) throw cancelled(); }
+function smallest(list) { let w = null; list.forEach(c => { if (c && (!w || c.size < w.size)) w = c; }); return w; }   /* equal sizes: the earlier one, as before */
+function plainMeta(d) { d.setTitle('');d.setAuthor('');d.setSubject('');d.setKeywords([]);d.setProducer('Doctor PDF');d.setCreator('Doctor PDF'); }
+
+/* pdf-lib's copy of the file, as DpdfUnlock.load gives it (js/pdf-unlock.js: an owner-locked file is decrypted first,
+   rewritten as it is it asks for a password or its pages come out blank) — but decrypted once per file, not once per try */
+async function editDoc(j) {
+  if (!j.plain) {
+    let doc = null, err = null;
+    try { doc = await PDFLib.PDFDocument.load(j.bytes, { ignoreEncryption:true }); } catch(e) { err = e; }
+    if (doc && !doc.isEncrypted) { j.plain = { bytes:j.bytes, opts:{ ignoreEncryption:true } }; return doc; }
+    if (!doc && !DpdfUnlock.mentionsEncrypt(j.bytes)) throw err;
+    j.plain = { bytes: await DpdfUnlock.decrypt(j.bytes), opts:{} };
+  }
+  return PDFLib.PDFDocument.load(j.plain.bytes, j.plain.opts);
+}
+
+/* ── STRATEGY 1: pdf-lib structure compression ── */
+async function taskS1(j) {
+  if (j.show) setProgress(10, 'جارٍ تحليل الملف…');
+  const pdfDoc = await editDoc(j);
+  plainMeta(pdfDoc);
+  j.pages = pdfDoc.getPageCount();
+  if (j.show) setProgress(30, 'جارٍ ضغط بنية الملف…');
+  const data = await pdfDoc.save({ useObjectStreams:true, addDefaultPage:false });
+  j.s1 = { data, size:data.length, kind:'s1' };
+}
+
+/* ── STRATEGY 2 + 4 for one level: the best result that KEEPS the text ── */
+async function taskText(j, lv) {
+  // ── STRATEGY 2: image recompression — re-encode oversized JPEG images smaller, KEEP text/vectors ──
+  if (j.show) setProgress(45, 'جارٍ إعادة ضغط الصور…');
+  const N = s => PDFLib.PDFName.of(s);
+  const imgDoc = await editDoc(j);
+  plainMeta(imgDoc);
+  const maxDim = imgMaxDim[lv], iq = imgQuality[lv];
+  const objs = imgDoc.context.enumerateIndirectObjects();
+  for (let oi=0; oi<objs.length; oi++) {
+    if (j.show && oi % 3 === 0) setProgress(45 + Math.round((oi/objs.length)*20), 'جارٍ إعادة ضغط الصور…');
+    const ref = objs[oi][0], obj = objs[oi][1];
+    if (!(obj instanceof PDFLib.PDFRawStream)) continue;
+    const d = obj.dict; const st = d.get(N('Subtype')); if (!st || st.toString() !== '/Image') continue;
+    const F = d.get(N('Filter')); const fstr = F ? F.toString() : '';
+    if (!/DCTDecode/.test(fstr) || /Flate/.test(fstr)) continue;   /* phase 1: plain JPEG XObjects (FlateDecode/Indexed handled by qpdf) */
+    const raw = obj.contents;
+    let bm; try { bm = await createImageBitmap(new Blob([raw], { type:'image/jpeg' })); } catch(e){ continue; }
+    if (j.stopped) { if (bm.close) bm.close(); throw cancelled(); }
+    const longest = Math.max(bm.width, bm.height);
+    const sc = longest > maxDim ? maxDim/longest : 1;
+    const tW = Math.max(1, Math.round(bm.width*sc)), tH = Math.max(1, Math.round(bm.height*sc));
+    const cv = document.createElement('canvas'); cv.width=tW; cv.height=tH;
+    cv.getContext('2d').drawImage(bm, 0, 0, tW, tH);
+    if (bm.close) bm.close();
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', iq));
+    const jpg = new Uint8Array(await blob.arrayBuffer());
+    if (jpg.length >= raw.length) continue;   /* never make an image bigger */
+    const nd = imgDoc.context.obj({ Type:'XObject', Subtype:'Image', Width:tW, Height:tH, ColorSpace:'DeviceRGB', BitsPerComponent:8, Filter:'DCTDecode', Length:jpg.length });
+    imgDoc.context.assign(ref, PDFLib.PDFRawStream.of(nd, jpg));
+    await tick(j);
+  }
+  const strategy2 = await imgDoc.save({ useObjectStreams:true });
+  if (j.stopped) throw cancelled();
+
+  // ── STRATEGY 4: qpdf on top of strategy 2 — also recompresses non-JPEG (Flate/Indexed) images, KEEPS text ──
+  let strategy4 = null;
+  try {
+    if (j.show) setProgress(62, 'جارٍ تحسين الصور…');
+    const pageCount = imgDoc.getPageCount();
+    let q4 = await qpdfOptimize(strategy2, qpdfJpegQ[lv]);
+    if (!q4) q4 = await qpdfOptimize(new Uint8Array(j.bytes), qpdfJpegQ[lv]);
+    if (q4) {
+      /* sanity check: output must load and keep every page, otherwise ignore it */
+      const chk = await PDFLib.PDFDocument.load(q4, { ignoreEncryption:true });
+      if (chk.getPageCount() === pageCount) strategy4 = q4;
+    }
+  } catch(e) { strategy4 = null; }   /* engine unavailable / odd file → fall back to the other strategies */
+  if (j.stopped) throw cancelled();
+
+  j.text[lv] = smallest([ j.s1, { data:strategy2, size:strategy2.length, kind:'s2' },
+                          { data:new Uint8Array(j.bytes), size:j.size, kind:'orig' },
+                          strategy4 && { data:strategy4, size:strategy4.length, kind:'s4' } ]);
+}
+
+/* the sample pages first (spread over the file: an early estimate sees its start, middle and end), then the rest */
+function spreadOrder(n) {
+  const s = Math.min(n, SAMPLE_PAGES), seen = new Set(), out = [];
+  for (let k=0; k<s; k++) { const p = s === 1 ? 1 : 1 + Math.round(k*(n-1)/(s-1)); if (!seen.has(p)) { seen.add(p); out.push(p); } }
+  for (let p=1; p<=n; p++) if (!seen.has(p)) out.push(p);
+  return out;
+}
+
+/* ── STRATEGY 3: full rasterise (maximum size; drops the selectable text), all three levels in one pass ── */
+async function taskRaster(j) {
+  const R = j.rast;
+  if (!R.pdf) {
+    if (j.show) setProgress(66, 'جارٍ تحسين الصفحات…');
+    const pdfJs = await pdfjsLib.getDocument({isEvalSupported:false,  data: j.bytes.slice(0) }).promise;
+    if (j.stopped) { pdfJs.destroy(); throw cancelled(); }
+    R.pdf = pdfJs; R.n = pdfJs.numPages; R.order = spreadOrder(R.n);
+  }
+  while (R.next < R.n) {
+    if (nextTask(j) !== 'rast') return;            /* something more urgent first; the pages drawn so far are kept */
+    const total = R.n, i = R.next + 1;
+    if (j.show) setProgress(66 + Math.round((i/total)*28), `صفحة ${i} / ${total}…`);
+    const pn = R.order[R.next];
+    const page = await R.pdf.getPage(pn);
+    const vp0 = page.getViewport({ scale:1 });
+    R.dims[pn] = [vp0.width, vp0.height];
+    for (const lv of LEVELS) {
+      const vp = page.getViewport({ scale:levelScale[lv] });
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+      const cx = cv.getContext('2d');
+      cx.direction = 'ltr'; /* pdf.js places every glyph itself: on a canvas that inherits rtl from an Arabic page they land in the wrong place */
+      await page.render({ canvasContext:cx, viewport:vp }).promise;
+      // grayscale optimisation for (near-)monochrome scans
+      try {
+        const id = cx.getImageData(0,0,cv.width,cv.height); const dd=id.data; let colorful=0;
+        for(let q=0;q<dd.length;q+=4000){ if(Math.abs(dd[q]-dd[q+1])>18 || Math.abs(dd[q+1]-dd[q+2])>18) colorful++; }
+        if(colorful < 8){ for(let q=0;q<dd.length;q+=4){ const g=(dd[q]*0.299+dd[q+1]*0.587+dd[q+2]*0.114)|0; dd[q]=dd[q+1]=dd[q+2]=g; } cx.putImageData(id,0,0); }
+      } catch(e){}
+      const jpegBlob = await new Promise(res => cv.toBlob(res, 'image/jpeg', levelQuality[lv]));
+      const jpg = new Uint8Array(await jpegBlob.arrayBuffer());
+      R.jpg[lv][pn] = jpg; R.sum[lv] += jpg.length;
+      cv.width = cv.height = 0;
+      if (j.stopped) throw cancelled();
+    }
+    page.cleanup();
+    R.next++;
+    changed(j);
+    await tick(j);
+  }
+  for (const lv of LEVELS) {
+    const rPdf = await PDFLib.PDFDocument.create();
+    for (let pn=1; pn<=R.n; pn++) {
+      const img = await rPdf.embedJpg(R.jpg[lv][pn]);
+      const w = R.dims[pn][0], h = R.dims[pn][1];
+      rPdf.addPage([w, h]).drawImage(img, { x:0, y:0, width:w, height:h });
+    }
+    const strategy3 = await rPdf.save({ useObjectStreams:true });
+    R.out[lv] = { data:strategy3, size:strategy3.length, kind:'s3' };
+    R.jpg[lv] = null;
+    await tick(j);
+  }
+  R.done = true;
+  R.pdf.destroy(); R.pdf = null;
+}
+
+/* what to work out next: whatever Compress waits for, then the level looked at, then the rest */
+function nextTask(j) {
+  if (j.stopped || !j.bytes) return null;
+  const R = j.rast, w = j.want, cur = currentLevel, textOk = !j.err;
+  if (!j.s1) return textOk ? 's1' : null;
+  const rastLeft = !R.done && !R.err;
+  if (w) {
+    if (textOk && !j.text[w.level]) return 'text:' + w.level;
+    if (!w.keep && rastLeft) return 'rast';
+  }
+  if (textOk && !j.text[cur]) return 'text:' + cur;
+  const pages = R.n || j.pages;
+  const rastAhead = rastLeft && R.next < (pages <= AHEAD_MAX_PAGES ? pages : SAMPLE_PAGES);
+  if (!keepOn() && rastAhead) return 'rast';
+  if (textOk && j.size <= AHEAD_MAX_BYTES) for (const lv of LEVELS) if (!j.text[lv]) return 'text:' + lv;
+  if (rastAhead) return 'rast';
+  return null;
+}
+async function pump(j) {
+  if (j.running || j.stopped) return;
+  j.running = true;
+  try {
+    for (let t = nextTask(j); t; t = nextTask(j)) {
+      try {
+        if (t === 's1') await taskS1(j);
+        else if (t === 'rast') await taskRaster(j);
+        else await taskText(j, t.slice(5));
+      } catch(e) {
+        if (j.stopped) return;
+        if (t === 'rast') j.rast.err = e; else j.err = e;   /* told when Compress is pressed, as before */
+      }
+      changed(j);
+    }
+  } finally { j.running = false; }
+  changed(j);
+}
+function changed(j) {
+  if (j.waiters.length) j.waiters = j.waiters.filter(w => !w());
+  if (j === job || !job) showEstimates();
+}
+
+/* the file Compress gives for this level, once it is known */
+function resultOf(j, lv, keep) {
+  const t = j.text[lv]; if (!t) return null;
+  if (keep) return t;
+  const r = j.rast.out[lv]; if (!r) return null;
+  /* the order was always s1, s2, original, s3, s4: on equal sizes the page pictures beat only s4 */
+  return (r.size < t.size || (r.size === t.size && t.kind === 's4')) ? r : t;
+}
+/* wait until it is known; work on it first */
+function need(j, lv, keep) {
+  return new Promise((resolve, reject) => {
+    const check = () => {
+      if (j.stopped) { reject(cancelled()); return true; }
+      const r = resultOf(j, lv, keep);
+      if (r) { resolve(r); return true; }
+      if (j.err) { reject(j.err); return true; }
+      if (!keep && j.rast.err) { reject(j.rast.err); return true; }
+      return false;
+    };
+    if (check()) return;
+    j.want = { level:lv, keep:keep };
+    j.waiters.push(check);
+    pump(j);
+  });
+}
+
+// ══════════════════════════════════════════
+// SIZE AFTER — shown under each level
+// ══════════════════════════════════════════
+const EST_BADGE = { light:'T_lvlLightBadge', balanced:'T_lvlBalBadge', max:'T_lvlMaxBadge' };
+/* while the page pictures are not all drawn: the pages drawn so far stand for the rest (shown with ≈) */
+function rasterGuess(j, lv) {
+  const R = j.rast, n = R.n, m = R.next;
+  if (!n || R.done || m < Math.min(n, SAMPLE_PAGES)) return 0;
+  return Math.round(R.sum[lv] / m * n + 300*n + 1000);
+}
+function ltr(text) { const b = document.createElement('bdi'); b.dir = 'ltr'; b.textContent = text; return b; }
+function showEstimates() {
+  const j = job, keep = keepOn(), note = document.getElementById('estNote');
+  let shown = false, approx = false;
+  LEVELS.forEach(lv => {
+    const line = document.getElementById('est-' + lv), badge = document.getElementById(EST_BADGE[lv]);
+    if (!line || !badge) return;
+    /* data-state / data-bytes say what the line shows (for the checks): bytes only when the size is exact */
+    line.dataset.bytes = '';
+    if (!j) { line.hidden = true; line.className = 'level-est'; line.textContent = ''; line.dataset.state = ''; badge.textContent = tr(EST_BADGE[lv]); return; }
+    line.hidden = false;
+    let size = 0, guess = false;
+    const r = resultOf(j, lv, keep);
+    if (r) size = r.size;
+    else if (j.text[lv] && !keep && !j.rast.err) { const g = rasterGuess(j, lv); if (g) { size = Math.min(g, j.text[lv].size); guess = true; } }
+    if (!size && (j.err || (!keep && j.rast.err && j.text[lv]))) {         /* Compress will say what went wrong */
+      line.className = 'level-est'; line.textContent = '—'; line.dataset.state = 'err'; badge.textContent = '—'; return;
+    }
+    if (!size) {
+      const later = !j.text[lv] && j.size > AHEAD_MAX_BYTES && lv !== currentLevel && !(j.want && j.want.level === lv);
+      line.className = 'level-est calc' + (later ? ' later' : '');
+      line.textContent = tr(later ? 'E_pick' : 'E_calc');
+      line.dataset.state = later ? 'later' : 'calc';
+      badge.textContent = '…';
+      return;
+    }
+    shown = true; if (guess) approx = true;
+    const pre = guess ? '≈ ' : '';
+    line.className = 'level-est';
+    line.dataset.state = guess ? 'approx' : 'exact';
+    if (!guess) line.dataset.bytes = String(size);
+    if (size >= j.size) { line.textContent = tr('E_same'); badge.replaceChildren(ltr(pre + '0%')); return; }
+    const pct = (1 - size / j.size) * 100;
+    line.replaceChildren(document.createTextNode(tr('E_after') + ' '), ltr(pre + formatSize(size)));
+    badge.replaceChildren(ltr(pre + '−' + (pct >= 1 ? Math.round(pct) : '<1') + '%'));
+  });
+  if (note) { note.hidden = !shown; note.textContent = shown ? tr(approx ? 'E_noteApprox' : 'E_note') : ''; }
+}
+
+async function compressPDF() {
+  if(!uploadedFile || !job) return;
+
+  const j = job, lv = currentLevel, keep = keepOn();
   const btn = document.getElementById('compressBtn');
   const progressWrap = document.getElementById('progressWrap');
   const progressFill = document.getElementById('progressFill');
@@ -688,113 +1063,17 @@ async function compressPDF() {
   document.getElementById('resetBtn').style.display = 'none';
   document.getElementById('alreadyOptimal').style.display = 'none';
 
-  const quality = levelQuality[currentLevel];
-  const renderScale = levelScale[currentLevel];
-  const origBytes = await uploadedFile.arrayBuffer();
-  const origSize = uploadedFile.size;
+  const origSize = j.size;
 
   try {
-    setProgress(10, 'جارٍ تحليل الملف…');
-
-    // ── STRATEGY 1: pdf-lib structure compression ──
-    /* an owner-locked PDF is decrypted first (js/pdf-unlock.js): rewritten as it is, it asks for a password or its pages come out blank */ 
-    const pdfDoc = await DpdfUnlock.load(origBytes);
-    pdfDoc.setTitle('');pdfDoc.setAuthor('');pdfDoc.setSubject('');
-    pdfDoc.setKeywords([]);pdfDoc.setProducer('Doctor PDF');pdfDoc.setCreator('Doctor PDF');
-    setProgress(30, 'جارٍ ضغط بنية الملف…');
-    const strategy1 = await pdfDoc.save({ useObjectStreams:true, addDefaultPage:false });
-
-    // ── STRATEGY 2: image recompression — re-encode oversized JPEG images smaller, KEEP text/vectors ──
-    setProgress(45, 'جارٍ إعادة ضغط الصور…');
-    const N = s => PDFLib.PDFName.of(s);
-    const imgDoc = await DpdfUnlock.load(origBytes);
-    imgDoc.setTitle('');imgDoc.setAuthor('');imgDoc.setSubject('');imgDoc.setKeywords([]);imgDoc.setProducer('Doctor PDF');imgDoc.setCreator('Doctor PDF');
-    const maxDim = imgMaxDim[currentLevel], iq = imgQuality[currentLevel];
-    const objs = imgDoc.context.enumerateIndirectObjects();
-    for (let oi=0; oi<objs.length; oi++) {
-      if (oi % 3 === 0) setProgress(45 + Math.round((oi/objs.length)*20), 'جارٍ إعادة ضغط الصور…');
-      const ref = objs[oi][0], obj = objs[oi][1];
-      if (!(obj instanceof PDFLib.PDFRawStream)) continue;
-      const d = obj.dict; const st = d.get(N('Subtype')); if (!st || st.toString() !== '/Image') continue;
-      const F = d.get(N('Filter')); const fstr = F ? F.toString() : '';
-      if (!/DCTDecode/.test(fstr) || /Flate/.test(fstr)) continue;   /* phase 1: plain JPEG XObjects (FlateDecode/Indexed handled later) */
-      const raw = obj.contents;
-      let bm; try { bm = await createImageBitmap(new Blob([raw], { type:'image/jpeg' })); } catch(e){ continue; }
-      const longest = Math.max(bm.width, bm.height);
-      const sc = longest > maxDim ? maxDim/longest : 1;
-      const tW = Math.max(1, Math.round(bm.width*sc)), tH = Math.max(1, Math.round(bm.height*sc));
-      const cv = document.createElement('canvas'); cv.width=tW; cv.height=tH;
-      cv.getContext('2d').drawImage(bm, 0, 0, tW, tH);
-      if (bm.close) bm.close();
-      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', iq));
-      const jpg = new Uint8Array(await blob.arrayBuffer());
-      if (jpg.length >= raw.length) continue;   /* never make an image bigger */
-      const nd = imgDoc.context.obj({ Type:'XObject', Subtype:'Image', Width:tW, Height:tH, ColorSpace:'DeviceRGB', BitsPerComponent:8, Filter:'DCTDecode', Length:jpg.length });
-      imgDoc.context.assign(ref, PDFLib.PDFRawStream.of(nd, jpg));
-      await new Promise(r=>setTimeout(r,0));
+    // ── the result worked out for the panel (or worked out now, first in line) ──
+    let winner = resultOf(j, lv, keep);
+    if (!winner) {
+      j.show = true;
+      setProgress(10, 'جارٍ تحليل الملف…');
+      winner = await need(j, lv, keep);
     }
-    const strategy2 = await imgDoc.save({ useObjectStreams:true });
-
-    // ── STRATEGY 4: qpdf on top of strategy 2 — also recompresses non-JPEG (Flate/Indexed) images, KEEPS text ──
-    let strategy4 = null;
-    try {
-      setProgress(62, 'جارٍ تحسين الصور…');
-      const pageCount = imgDoc.getPageCount();
-      let q4 = await qpdfOptimize(strategy2, qpdfJpegQ[currentLevel]);
-      if (!q4) q4 = await qpdfOptimize(new Uint8Array(origBytes), qpdfJpegQ[currentLevel]);
-      if (q4) {
-        /* sanity check: output must load and keep every page, otherwise ignore it */
-        const chk = await PDFLib.PDFDocument.load(q4, { ignoreEncryption:true });
-        if (chk.getPageCount() === pageCount) strategy4 = q4;
-      }
-    } catch(e) { strategy4 = null; }   /* engine unavailable / odd file → fall back to the other strategies */
-
-    // ── STRATEGY 3: full rasterise (maximum size; drops the selectable text) — skipped when "keep text" is on ──
-    let strategy3 = null;
-    const keepTextEl = document.getElementById('keepText');
-    const keepText = keepTextEl ? keepTextEl.checked : false;
-    if (!keepText) {
-      setProgress(66, 'جارٍ تحسين الصفحات…');
-      const pdfJs = await pdfjsLib.getDocument({isEvalSupported:false,  data: origBytes.slice(0) }).promise;
-      const total = pdfJs.numPages;
-      const rPdf = await PDFLib.PDFDocument.create();
-      for(let i=1; i<=total; i++) {
-        setProgress(66 + Math.round((i/total)*28), `صفحة ${i} / ${total}…`);
-        const page = await pdfJs.getPage(i);
-        const vp0 = page.getViewport({ scale:1 });
-        const vp  = page.getViewport({ scale:renderScale });
-        const cv  = document.createElement('canvas');
-        cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
-        const cx = cv.getContext('2d');
-        cx.direction = 'ltr'; /* pdf.js places every glyph itself: on a canvas that inherits rtl from an Arabic page they land in the wrong place */
-        await page.render({ canvasContext:cx, viewport:vp }).promise;
-        // grayscale optimisation for (near-)monochrome scans
-        try {
-          const id = cx.getImageData(0,0,cv.width,cv.height); const dd=id.data; let colorful=0;
-          for(let q=0;q<dd.length;q+=4000){ if(Math.abs(dd[q]-dd[q+1])>18 || Math.abs(dd[q+1]-dd[q+2])>18) colorful++; }
-          if(colorful < 8){ for(let q=0;q<dd.length;q+=4){ const g=(dd[q]*0.299+dd[q+1]*0.587+dd[q+2]*0.114)|0; dd[q]=dd[q+1]=dd[q+2]=g; } cx.putImageData(id,0,0); }
-        } catch(e){}
-        const jpegBlob = await new Promise(res => cv.toBlob(res, 'image/jpeg', quality));
-        const img = await rPdf.embedJpg(await jpegBlob.arrayBuffer());
-        rPdf.addPage([vp0.width, vp0.height]).drawImage(img, { x:0, y:0, width:vp0.width, height:vp0.height });
-        await new Promise(r=>setTimeout(r,0));
-      }
-      strategy3 = await rPdf.save({ useObjectStreams:true });
-    }
-
     setProgress(95, 'جارٍ اختيار أفضل نتيجة…');
-
-    // ── PICK SMALLEST ──
-    const candidates = [
-      { data:strategy1, size:strategy1.length },
-      { data:strategy2, size:strategy2.length },
-      { data:new Uint8Array(origBytes), size:origSize }
-    ];
-    if (strategy3) candidates.push({ data:strategy3, size:strategy3.length });
-    if (strategy4) candidates.push({ data:strategy4, size:strategy4.length });
-    candidates.sort((a,b)=>a.size-b.size);
-
-    const winner = candidates[0];
     const saved  = Math.max(0, Math.round((1 - winner.size/origSize)*100));
 
     setProgress(100, 'تم!');
@@ -842,10 +1121,12 @@ async function compressPDF() {
     if(typeof gtag!=='undefined') gtag('event','pdf_compressed',{event_category:'PDF Tools',value:saved});
 
   } catch(err) {
+    if (err && err.cancelled) return;   /* another file was chosen meanwhile */
     console.error(err);
     showToast('Error: '+err.message, 'error');
   } finally {
-    btn.disabled = false;
+    j.show = false; j.want = null;
+    btn.disabled = !uploadedFile;
     setTimeout(() => { progressWrap.style.display='none'; progressFill.style.width='0'; }, 900);
   }
 }
@@ -860,6 +1141,7 @@ function setProgress(pct, msg) {
 // ══════════════════════════════════════════
 function resetTool() {
   uploadedFile = null;
+  stopJob(); showEstimates();
   document.getElementById('fileInput').value = '';
   document.getElementById('dropzone').classList.remove('hidden');
   document.getElementById('resultArea').style.display = 'none';
