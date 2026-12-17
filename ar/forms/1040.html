@@ -133,7 +133,7 @@ html[lang="en"] .priv-cta .ar{display:none}
 .back-btn{font-size:.73em;font-weight:600;color:var(--primary);text-decoration:none;opacity:.75;display:inline-flex;align-items:center;gap:4px}
 .back-btn:hover{opacity:1}
 .tool-header{display:flex;align-items:center;gap:10px}
-.tool-emoji{font-size:1.7em;flex-shrink:0}.tool-name{font-size:1.0em;font-weight:800;color:var(--primary)}.tool-desc{font-size:.7em;color:var(--text2);line-height:1.4;margin-top:2px}
+.tool-emoji{font-size:1.7em;flex-shrink:0}.tool-name{margin:0;font-size:1.0em;font-weight:800;color:var(--primary)}.tool-desc{font-size:.7em;color:var(--text2);line-height:1.4;margin-top:2px}
 .label{font-size:.67em;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px}
 .upload-zone{border:2px dashed var(--border);border-radius:10px;padding:14px;text-align:center;cursor:pointer;background:var(--bg2);transition:.15s}
 .upload-zone:hover{border-color:var(--primary)}.uz-icon{font-size:1.4em;display:block;margin-bottom:3px}.uz-main{color:var(--primary);font-weight:700;font-size:.78em}.uz-sub{color:var(--text2);font-size:.64em;margin-top:2px}
@@ -169,7 +169,7 @@ html[lang="en"] .priv-cta .ar{display:none}
 .btn-ghost:hover{background:var(--primary);color:#fff}
 .result-wrap{display:none;background:var(--success-light);border:1px solid var(--success);border-radius:10px;padding:12px;flex-direction:column;gap:7px}
 .result-title{color:var(--success);font-weight:800;font-size:.8em;text-align:center}
-@media(max-width:780px){.workspace{flex-direction:column-reverse}.panel{width:100%;border-inline-start:none;border-top:1px solid var(--border);max-height:58vh}.content{flex:none;min-height:42vh;padding:16px}}
+@media(max-width:780px){.workspace{flex-direction:column;height:auto;overflow:visible}.panel{width:100%;border-inline-start:none;border-top:1px solid var(--border);max-height:none;overflow-y:visible}.content{flex:none;height:70vh;min-height:0;padding:16px}} /* A-050: on phones the page scrolls, not the panel (as in the other 13 tools) */
 
 /* dpdf-forms-nav-v1: "Forms" in the nav bar on wide screens; phones reach it through the tools menu and the homepage card */
 .nav-forms{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:var(--radius-sm,6px);color:var(--text,var(--tx));text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
