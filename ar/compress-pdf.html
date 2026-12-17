@@ -1043,7 +1043,7 @@ function showEstimates() {
     if (size >= j.size) { line.textContent = tr('E_same'); badge.replaceChildren(ltr(pre + '0%')); return; }
     const pct = (1 - size / j.size) * 100;
     line.replaceChildren(document.createTextNode(tr('E_after') + ' '), ltr(pre + formatSize(size)));
-    badge.replaceChildren(ltr(pre + '−' + (pct >= 1 ? Math.round(pct) : '<1') + '%'));
+    badge.replaceChildren(ltr(pre + '−' + (pct >= 1 ? Math.min(99, Math.round(pct)) : '<1') + '%'));   /* never −100%: something is always left */
   });
   if (note) { note.hidden = !shown; note.textContent = shown ? tr(approx ? 'E_noteApprox' : 'E_note') : ''; }
 }
@@ -1074,7 +1074,7 @@ async function compressPDF() {
       winner = await need(j, lv, keep);
     }
     setProgress(95, 'جارٍ اختيار أفضل نتيجة…');
-    const saved  = Math.max(0, Math.round((1 - winner.size/origSize)*100));
+    const saved  = Math.min(99, Math.max(0, Math.round((1 - winner.size/origSize)*100)));   /* never 100%: something is always left */
 
     setProgress(100, 'تم!');
 
