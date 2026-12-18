@@ -151,6 +151,11 @@ html[lang="en"] .priv-cta .ar{display:none}
 .stat-card.highlight .stat-label{color:var(--success)}
 .stat-value{font-size:22px;font-weight:600;color:var(--text)}
 .stat-card.highlight .stat-value{color:var(--success)}
+/* a size never breaks between number and unit ("1.01" / "MB"): on a narrow card it gets smaller with the card instead.
+   cqi = 1% of the card's inner width; "999.99 MB" fits at 20cqi. Browsers without container units keep 22px / 11px (2026-12-18) */
+.stat-card{container-type:inline-size;padding-inline:8px}   /* the text is centred: less side padding only gives the number more room */
+.stat-value{white-space:nowrap;font-size:clamp(13px,20cqi,22px)}
+.stat-label{font-size:clamp(9px,13cqi,11px)}
 
 /* Visual bar */
 .visual-bar-wrap{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px}
@@ -237,7 +242,8 @@ html[lang="en"] .priv-cta .ar{display:none}
   .panel{width:100%;border-inline-start:none;border-top:1px solid var(--border);overflow-y:visible}
   .workspace{flex-direction:column;height:auto;overflow:visible}
   .content{height:70vh;flex:none}
-  .stats-grid{grid-template-columns:repeat(3,1fr)}
+  .stats-grid{grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat-label{letter-spacing:.02em}
 }
 
 /* dpdf-forms-nav-v1: "Forms" in the nav bar on wide screens; phones reach it through the tools menu and the homepage card */
