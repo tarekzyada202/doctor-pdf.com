@@ -644,8 +644,8 @@ function handleFile(f) {
   document.getElementById('dropzone').classList.add('hidden');
   document.getElementById('resultArea').style.display = 'flex';
   document.getElementById('fileName').textContent = f.name;
-  document.getElementById('fileSize').textContent = formatSize(f.size);
-  document.getElementById('statOrig').textContent = formatSize(f.size);
+  showSize('fileSize', f.size);
+  showSize('statOrig', f.size);
   document.getElementById('statComp').textContent = '—';
   document.getElementById('statSaved').textContent = '—';
   document.getElementById('visualBar').style.display = 'none';
@@ -1010,6 +1010,8 @@ function rasterGuess(j, lv) {
   return Math.round(R.sum[lv] / m * n + 300*n + 1000);
 }
 function ltr(text) { const b = document.createElement('bdi'); b.dir = 'ltr'; b.textContent = text; return b; }
+/* a size in its own ltr box: a bare "1.43 MB" in an Arabic (rtl) box shows as "MB 1.43" */
+function showSize(id, b) { document.getElementById(id).replaceChildren(ltr(formatSize(b))); }
 function showEstimates() {
   const j = job, keep = keepOn(), note = document.getElementById('estNote');
   let shown = false, approx = false;
@@ -1079,13 +1081,13 @@ async function compressPDF() {
     setProgress(100, 'تم!');
 
     // Stats
-    document.getElementById('statComp').textContent = formatSize(winner.size);
+    showSize('statComp', winner.size);
     document.getElementById('statSaved').textContent = saved > 0 ? saved+'%' : '0%';
 
     // Visual bar
     document.getElementById('visualBar').style.display = 'block';
-    document.getElementById('barOrigVal').textContent = formatSize(origSize);
-    document.getElementById('barCompVal').textContent = formatSize(winner.size);
+    showSize('barOrigVal', origSize);
+    showSize('barCompVal', winner.size);
     document.getElementById('barComp').style.width = Math.max(4, Math.round(winner.size/origSize*100))+'%';
 
     // Already optimal?
