@@ -242,6 +242,9 @@ html[lang="en"] .priv-cta .ar{display:none}
   .panel{width:100%;border-inline-start:none;border-top:1px solid var(--border);overflow-y:visible}
   .workspace{flex-direction:column;height:auto;overflow:visible}
   .content{height:70vh;flex:none}
+  /* once a file is chosen the drop area is gone: the box is as tall as what it shows, so the levels come right under it.
+     Browsers without :has() keep the 70vh box (2026-12-18) */
+  .content:has(> .dropzone.hidden){height:auto}
   .stats-grid{grid-template-columns:repeat(3,1fr);gap:8px}
   .stat-label{letter-spacing:.02em}
 }
