@@ -395,7 +395,7 @@ html[lang="en"] .help-cta .ar{display:none}
         <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
         <div class="progress-lbl" id="progressLbl">جارٍ الحفظ…</div>
       </div>
-      <label style="display:flex;align-items:flex-start;gap:7px;font-size:11.5px;line-height:1.4;color:var(--text2);margin:0 0 10px;cursor:pointer"><input type="checkbox" id="secureRemove" style="width:15px;height:15px;margin-top:1px;cursor:pointer;flex-shrink:0"><span id="T_secure">إزالة آمنة للنص المغطّى/المحجوب (تُسطّح الصفحات المعدّلة)</span></label>
+      <label style="display:flex;align-items:flex-start;gap:7px;font-size:11.5px;line-height:1.4;color:var(--text2);margin:0 0 10px;cursor:pointer"><input type="checkbox" id="secureRemove" style="width:15px;height:15px;margin-top:1px;cursor:pointer;flex-shrink:0"><span id="T_secure">إزالة النص تحت «تغطية» نهائياً أيضاً (تُحفظ هذه الصفحات كصور)</span></label>
       <button class="btn-primary" id="saveBtn" disabled><span id="T_save">تحميل الملف المعدّل</span></button>
       <div class="result-wrap" id="resultWrap">
         <div class="result-title" id="T_resultTitle">✅ تم!</div>
@@ -458,9 +458,9 @@ const LANGS={
     T_pages:'Pages',T_dzMain:'Click or drop a PDF to edit',T_dzSub:'Add text, draw, highlight, shapes, images — 100% in your browser',
     T_toolsLabel:'Tools',T_hint:'Pick a tool, then click or drag on the page. Use Select to move or resize items.',
     T_propsLabel:'Properties',T_color:'Color',T_size:'Size',T_font:'Font size',T_family:'Font',T_style:'Style',
-    T_save:'Download edited PDF',T_resultTitle:'✅ Done!',T_download:'Download',T_reset:'Edit another file',T_secure:'Permanently remove covered / redacted text (flattens edited pages)',
+    T_save:'Download edited PDF',T_resultTitle:'✅ Done!',T_download:'Download',T_reset:'Edit another file',T_secure:'Also remove the text under Whiteout boxes for good (those pages are saved as pictures)',
     T_privacy:'All editing happens locally in your browser. Your file is never uploaded.',T_dropHere:'Drop PDF here',
-    tSelect:'Select',tText:'Text',tDraw:'Draw',tHighlight:'Highlight',tRect:'Rectangle',tLine:'Line',tImage:'Image',tSymbol:'Shapes',tWhite:'Whiteout',tRedact:'Redact',
+    tSelect:'Select',tText:'Text',tDraw:'Draw',tHighlight:'Highlight',tRect:'Rectangle',tLine:'Line',tImage:'Image',tSymbol:'Shapes',tWhite:'Whiteout',tRedact:'Redact',tRedactNote:'Redact removes what is under the box for good: that page is saved as a picture.',
     pUp:'Move page up',pDown:'Move page down',pDel:'Delete page',pLast:'Cannot delete the only page',pDeleted:'Page deleted',
     gSelect:'Basic',gEdit:'Edit existing',gAdd:'Add',gDraw:'Draw & markup',gHide:'Cover & hide',tEditText:'Edit text',tEtNone:'Click directly on existing text to edit it',tFormPrep:'Preparing this protected form for filling…',tFormLost:'{n} field(s) could not be saved — please check them',tObjLost:'{n} item(s) could not be added to the saved file — please check it before sending',tMaxChars:'Max {n} characters',tCopyFmt:'Copy format',tFmtHint:'Now click any text to copy its style onto your text',tFmtPick:'First select the text you added, then click Copy format',tFmtApplied:'🖌️ Style applied to your text',tFmtNone:'Click directly on existing text to copy its style',
     W_h2:'Why choose Doctor PDF?',W_lead:"Tired of ads, file limits, and uploading your documents to a stranger's server? Doctor PDF is built differently:",
@@ -471,9 +471,9 @@ const LANGS={
     T_pages:'الصفحات',T_dzMain:'اضغط أو أسقط ملف PDF للتعديل',T_dzSub:'أضف نص، ارسم، ظلّل، أشكال، صور — 100% في متصفحك',
     T_toolsLabel:'الأدوات',T_hint:'اختر أداة، ثم اضغط أو اسحب على الصفحة. استخدم "تحديد" لتحريك أو تكبير العناصر.',
     T_propsLabel:'الخصائص',T_color:'اللون',T_size:'الحجم',T_font:'حجم الخط',T_family:'نوع الخط',T_style:'النمط',
-    T_save:'تحميل الملف المعدّل',T_resultTitle:'✅ تم!',T_download:'تحميل',T_reset:'تعديل ملف آخر',T_secure:'إزالة آمنة للنص المغطّى/المحجوب (تُسطّح الصفحات المعدّلة)',
+    T_save:'تحميل الملف المعدّل',T_resultTitle:'✅ تم!',T_download:'تحميل',T_reset:'تعديل ملف آخر',T_secure:'إزالة النص تحت «تغطية» نهائياً أيضاً (تُحفظ هذه الصفحات كصور)',
     T_privacy:'كل التعديل يتم داخل متصفحك. ملفك لا يُرفع أبداً.',T_dropHere:'أسقط ملف PDF هنا',
-    tSelect:'تحديد',tText:'نص',tDraw:'رسم',tHighlight:'تظليل',tRect:'مستطيل',tLine:'خط',tImage:'صورة',tSymbol:'أشكال',tWhite:'تغطية',tRedact:'إخفاء',
+    tSelect:'تحديد',tText:'نص',tDraw:'رسم',tHighlight:'تظليل',tRect:'مستطيل',tLine:'خط',tImage:'صورة',tSymbol:'أشكال',tWhite:'تغطية',tRedact:'إخفاء',tRedactNote:'«إخفاء» يمسح ما تحت المربع نهائياً، وتُحفظ الصفحة كصورة.',
     pUp:'تحريك الصفحة لأعلى',pDown:'تحريك الصفحة لأسفل',pDel:'حذف الصفحة',pLast:'لا يمكن حذف الصفحة الوحيدة',pDeleted:'تم حذف الصفحة',
     gSelect:'أساسي',gEdit:'تعديل الموجود',gAdd:'إضافة',gDraw:'رسم وتعليق',gHide:'تغطية وإخفاء',tEditText:'تعديل نص',tEtNone:'اضغط على نص موجود مباشرة لتعديله',tFormPrep:'جارٍ تجهيز النموذج المحمي للتعبئة…',tFormLost:'تعذّر حفظ {n} حقل — راجعها من فضلك',tObjLost:'تعذّر إضافة {n} عنصر للملف المحفوظ — راجعه قبل ما تبعته',tMaxChars:'الحد الأقصى للحروف: {n}',tCopyFmt:'نسخ التنسيق',tFmtHint:'دلوقتي اضغط على أي نص لنسخ تنسيقه إلى نصّك',tFmtPick:'حدّد أولاً النص اللي ضفته، ثم اضغط نسخ التنسيق',tFmtApplied:'🖌️ تم تطبيق التنسيق على نصّك',tFmtNone:'اضغط على نص موجود مباشرة لنسخ تنسيقه',
     W_h2:'ليه تختار Doctor PDF؟',W_lead:'زهقت من الإعلانات، وحدود الملفات، ورفع مستنداتك لخادم مجهول؟ Doctor PDF مختلف:',
@@ -530,10 +530,12 @@ function buildToolGrid(){
     wrap.appendChild(g);
   });
 }
+let redactNoted=false;
 function setTool(t){
   if(t==='image'){document.getElementById('imgInput').click();return;}
   if(t==='copyfmt'){const s=selected;const tgt=(s&&pages[s.pi]&&pages[s.pi].objects[s.idx]&&pages[s.pi].objects[s.idx].type==='text')?{pi:s.pi,idx:s.idx}:null;if(!tgt){showToast(tr('tFmtPick'),'error');return;}fmtTarget=tgt;showToast(tr('tFmtHint'));}
   tool=t; deselect();
+  if(t==='redact'&&!redactNoted){redactNoted=true;showToast(tr('tRedactNote'));}   /* once: the page will lose its text layer */
   document.querySelectorAll('.tbtn').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
   const showProps=t!=='select'&&t!=='edittext'&&t!=='copyfmt';
   document.getElementById('propSec').style.display=showProps?'':'none';
@@ -719,7 +721,7 @@ async function renderPages(){
     attachPageEvents(p,i);
     area.appendChild(wrap);
     drawAnno(p);
-    renderFormOverlays(p,i);
+    renderFormOverlays(p,p.origIndex);   /* a field belongs to its page in the file, wherever that page now is on screen */
   }
   setTool(tool);
 }
@@ -1068,19 +1070,107 @@ async function textToImg(out,o){
   const emb=await out.embedPng(new Uint8Array(await blob.arrayBuffer()));
   return {emb,w:m.w,h:m.h};
 }
-/* raster fallback for one page (rotated pages, or if vector path fails) — keeps output correct */
-async function rasterPageInto(out,p){
-  const ES=2;
+/* a page saved as a picture: rotated pages of a plain file, pages pdf-lib cannot copy, and pages whose covered text must go
+   (hidesText). `from` is the same page in another pdf.js file (a form's filled copy): its form fields are drawn too. */
+async function rasterPageInto(out,p,from){
+  const ES=2,pg=from||p.pdfPage;
   const cv=document.createElement('canvas');cv.width=Math.round(p.nativeW*ES);cv.height=Math.round(p.nativeH*ES);const cx=cv.getContext('2d');
-  const vp=p.pdfPage.getViewport({scale:ES});
+  const vp=pg.getViewport({scale:ES});
   cx.direction='ltr'; /* pdf.js places every glyph itself: on a canvas that inherits rtl from an Arabic page they land in the wrong place */
-  await p.pdfPage.render({canvasContext:cx,viewport:vp}).promise;
+  const job={canvasContext:cx,viewport:vp};if(from)job.annotationMode=pdfjsLib.AnnotationMode.ENABLE;
+  await pg.render(job).promise;
   cx.save();cx.scale(ES,ES);p.objects.forEach(o=>drawObj(cx,o));cx.restore();
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+  cv.width=cv.height=0;   /* a phone holds only a few big canvases */
   const emb=await out.embedPng(new Uint8Array(await blob.arrayBuffer()));
   const page=out.addPage([p.nativeW,p.nativeH]);
   page.drawImage(emb,{x:0,y:0,width:p.nativeW,height:p.nativeH});
+  return page;
 }
+/* «Redact» removes what is under its box. A black box drawn over text leaves the text in the file, where copy, search and
+   every PDF reader still find it (the 2026-12-18 review: «SECRET 12345» read back from a redacted page). So a page with a
+   redact box is always saved as a picture; with «remove for good» ticked, a page with a Whiteout box too. */
+function hidesText(p,secure){return p.objects.some(o=>!o._hide&&(o.type==='redact'||(secure&&o.type==='white')));}
+
+/* ── what the saved file keeps ──
+   pdf-lib writes every object it holds, used or not, and copying a page copies whatever it points to. So a page the visitor
+   removed stayed in the file when another page linked to it (a second, hidden copy), the widgets of a form field on removed
+   pages came along through the field, and in a form file a removed page stayed whole (2026-12-18 review). These helpers keep
+   a saved file to what it shows. */
+const PAGE_MARK='DpdfPage_';
+function annotRefs(pg){const a=pg.node.lookup(PDFLib.PDFName.of('Annots')),r=[];if(a instanceof PDFLib.PDFArray)for(let i=0;i<a.size();i++){const v=a.get(i);if(v instanceof PDFLib.PDFRef)r.push(v);}return r;}
+/* every object reachable from `starts`. swap(v) may return a value to put in v's place; that value is followed, v is not. */
+function walkPdf(ctx,starts,swap){
+  const L=PDFLib,seen=new Set(),done=new WeakSet(),todo=[];
+  const take=v=>{
+    if(v instanceof L.PDFRef){if(!seen.has(v)){seen.add(v);const o=ctx.lookup(v);if(o)todo.push(o);}}
+    else if((v instanceof L.PDFDict||v instanceof L.PDFArray)&&!done.has(v)){done.add(v);todo.push(v);}
+    else if(v&&v.dict instanceof L.PDFDict)take(v.dict);   /* a stream: its dictionary */
+  };
+  const visit=(v,put)=>{const n=swap?swap(v):undefined;if(n!==undefined){put(n);take(n);}else take(v);};
+  starts.forEach(take);
+  while(todo.length){
+    const o=todo.pop();
+    if(o instanceof L.PDFDict){for(const [k,v] of o.entries())visit(v,n=>o.set(k,n));}
+    else if(o instanceof L.PDFArray){for(let i=0;i<o.size();i++)visit(o.get(i),n=>o.set(i,n));}
+    else if(o&&o.dict instanceof L.PDFDict)take(o.dict);
+  }
+  return seen;
+}
+/* delete every object the file no longer points to, after swap() has rewritten the pointers it should */
+function cleanPdf(doc,swap){
+  const ctx=doc.context,t=ctx.trailerInfo;
+  const seen=walkPdf(ctx,[t.Root,t.Info,t.Encrypt].filter(Boolean),swap);
+  for(const [ref] of ctx.enumerateIndirectObjects())if(!seen.has(ref))ctx.delete(ref);
+}
+/* take the widgets in `gone` (they sat on pages that are not saved) out of their fields; a field left with no widget goes.
+   Returns the refs taken out. */
+function pruneFields(doc,gone,kept){
+  const L=PDFLib,N=L.PDFName.of,ctx=doc.context,memo=new Map(),out=new Set();
+  if(!gone.size)return out;
+  const keep=ref=>{
+    if(gone.has(ref)){out.add(ref);return false;}
+    if(memo.has(ref))return memo.get(ref);
+    memo.set(ref,true);
+    const node=ctx.lookup(ref),kids=node instanceof L.PDFDict?node.lookup(N('Kids')):null;
+    if(!(kids instanceof L.PDFArray)||!kids.size())return true;
+    for(let i=kids.size()-1;i>=0;i--){const k=kids.get(i);if(k instanceof L.PDFRef&&!keep(k))kids.remove(i);}
+    const r=kids.size()>0;memo.set(ref,r);if(!r)out.add(ref);return r;
+  };
+  const prune=arr=>{if(arr instanceof L.PDFArray)for(let i=arr.size()-1;i>=0;i--){const v=arr.get(i);if(v instanceof L.PDFRef&&!keep(v))arr.remove(i);}};
+  const af=doc.catalog.lookup(N('AcroForm'));
+  if(af instanceof L.PDFDict){prune(af.lookup(N('Fields')));const co=af.lookup(N('CO'));if(co instanceof L.PDFArray)for(let i=co.size()-1;i>=0;i--)if(out.has(co.get(i)))co.remove(i);}
+  /* a field missing from the form's list is reached from its widgets on the saved pages */
+  kept.forEach(pg=>annotRefs(pg).forEach(r=>{let n=ctx.lookup(r),top=null;for(let g=0;g<64&&n instanceof L.PDFDict;g++){const par=n.get(N('Parent'));if(!(par instanceof L.PDFRef))break;top=par;n=ctx.lookup(par);}if(top)keep(top);}));
+  return out;
+}
+/* remove link annotations whose target page is not saved (dead(first entry of the destination) says so) */
+function dropDeadLinks(doc,dead){
+  const L=PDFLib,N=L.PDFName.of;
+  doc.getPages().forEach(pg=>{
+    const a=pg.node.lookup(N('Annots'));if(!(a instanceof L.PDFArray))return;
+    for(let i=a.size()-1;i>=0;i--){
+      const an=a.lookup(i);if(!(an instanceof L.PDFDict)||String(an.get(N('Subtype')))!=='/Link')continue;
+      let d=an.lookup(N('Dest'));
+      if(!d){const act=an.lookup(N('A'));if(act instanceof L.PDFDict&&String(act.get(N('S')))==='/GoTo')d=act.lookup(N('D'));}
+      if(d instanceof L.PDFArray&&d.size()&&dead(d.get(0)))a.remove(i);
+    }
+  });
+}
+/* before pages are copied into a new file: widgets on pages that are not copied leave their fields, and every pointer to a
+   page inside the copied pages' annotations (a link's target, a widget's page) becomes a mark, so the copy brings no page
+   along; the marks become the saved pages after the copy (pageMarkSwap) */
+function prepareCopy(src,want){
+  const L=PDFLib,N=L.PDFName.of,all=src.getPages(),keep=new Set(want),ix=new Map(),gone=new Set();
+  all.forEach((pg,i)=>{ix.set(pg.ref,i);if(!keep.has(i))annotRefs(pg).forEach(r=>gone.add(r));});
+  pruneFields(src,gone,[...keep].map(i=>all[i]));
+  const starts=[];keep.forEach(i=>{const a=all[i].node.get(N('Annots'));if(a)starts.push(a);});
+  walkPdf(src.context,starts,v=>(v instanceof L.PDFRef&&ix.has(v))?L.PDFName.of(PAGE_MARK+ix.get(v)):undefined);
+}
+function pageMarkOf(v){const m=v instanceof PDFLib.PDFName&&/^\/DpdfPage_(\d+)$/.exec(v.toString());return m?+m[1]:-1;}
+function ownInherited(leaf){['Resources','MediaBox','CropBox','Rotate'].forEach(k=>{const n=PDFLib.PDFName.of(k);if(!leaf.get(n)){const v=leaf.getInheritableAttribute(n);if(v)leaf.set(n,v);}});}
+const matMul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
+const matInv=m=>{const d=m[0]*m[3]-m[1]*m[2];return [m[3]/d,-m[1]/d,-m[2]/d,m[0]/d,(m[2]*m[5]-m[3]*m[4])/d,(m[1]*m[4]-m[0]*m[5])/d];};
 /* the part of a page a viewer shows: pdf.js's page.view, the crop box inside the media box. Its corner need not be (0,0):
    an invoice with /MediaBox [-8.39 8.39 586.81 850.07] got every edit saved 8.39 pt right and 8.39 pt down (A-063) */
 function visibleBox(page){
@@ -1089,14 +1179,18 @@ function visibleBox(page){
   const x0=Math.max(m.x,c.x),y0=Math.max(m.y,c.y),x1=Math.min(m.x+m.w,c.x+c.w),y1=Math.min(m.y+m.h,c.y+c.h);
   return (x1>x0&&y1>y0)?{x:x0,y:y0,width:x1-x0,height:y1-y0}:{x:m.x,y:m.y,width:m.w,height:m.h};
 }
-/* draw a page's annotation objects: they are measured from the top-left corner of the visible box, so they are drawn in a
-   frame moved to that box's corner, and the box's own height is the page height (A-063) */
-async function drawObjsPdf(doc,page,objs,getFont){
+/* draw a page's annotation objects: they are measured from the top-left corner of the page as shown. An upright page draws
+   them in a frame moved to its visible box's corner, the box's own height being the page height (A-063). A turned page (a
+   form file keeps it as it is) draws them in pdf.js's own view of the page turned back: `pdfPage` is that page. */
+async function drawObjsPdf(doc,page,objs,getFont,pdfPage){
   if(!objs.length)return;
-  const vb=visibleBox(page),moved=vb.x!==0||vb.y!==0;
-  if(moved)page.pushOperators(PDFLib.pushGraphicsState(),PDFLib.concatTransformationMatrix(1,0,0,1,vb.x,vb.y));
-  for(const o of objs){try{await drawObjPdf(doc,page,vb.height,o,getFont);}catch(e){objLost++;console.warn("edit-pdf: an object was not saved",o.type,e);}}
-  if(moved)page.pushOperators(PDFLib.popGraphicsState());
+  const rot=pdfPage?(((pdfPage.rotate||0)%360)+360)%360:0;
+  let H,m=null;
+  if(rot){const vp=pdfPage.getViewport({scale:1});H=vp.height;m=matMul(matInv(vp.transform),[1,0,0,-1,0,H]).map(v=>Math.abs(v)<1e-9?0:v);}
+  else{const vb=visibleBox(page);H=vb.height;if(vb.x!==0||vb.y!==0)m=[1,0,0,1,vb.x,vb.y];}
+  if(m)page.pushOperators(PDFLib.pushGraphicsState(),PDFLib.concatTransformationMatrix(m[0],m[1],m[2],m[3],m[4],m[5]));
+  for(const o of objs){try{await drawObjPdf(doc,page,H,o,getFont);}catch(e){objLost++;console.warn("edit-pdf: an object was not saved",o.type,e);}}
+  if(m)page.pushOperators(PDFLib.popGraphicsState());
 }
 /* draw one annotation object onto a pdf-lib page (rotation-0 pages). pageH = height of the visible box in points. */
 async function drawObjPdf(out,page,H,o,getFont){
@@ -1145,14 +1239,48 @@ function finishSave(bytes){
   a.click();DpdfContinue.offer(bytes,a.download,{from:'edit-pdf',anchor:a});
   document.getElementById('saveBtn').disabled=false;
 }
-/* form export: fill AcroForm on the original doc (copyPages drops form fields) + draw annotations on it */
-async function exportWithForm(){
+/* form export: the original file is filled and edited in place (copying pages drops the form). Until 2026-12-18 this path
+   kept every page in its first order, kept redacted text and drew on turned pages in the wrong place. Now the saved pages
+   are the pages on screen, in their order; a page that must lose its covered text becomes a picture of the FILLED page and
+   its fields leave the form; every pointer to a page that is gone is rewritten and what nothing points to is deleted. */
+async function exportWithForm(secure){
+  const L=PDFLib;
   const src=await DpdfForm.load(pdfBytes);
   const st=await DpdfForm.fill(src,formFields);
   if(st.lost.length)showToast(tr('tFormLost').replace('{n}',st.lost.length),'error');
   const srcPages=src.getPages();const fontCache={};
   const getFont=async(n)=>{if(!fontCache[n])fontCache[n]=await src.embedFont(PDFLib.StandardFonts[n]);return fontCache[n];};
-  for(let i=0;i<pages.length;i++){const p=pages[i];const page=srcPages[p.origIndex];if(!page)continue;await drawObjsPdf(src,page,p.objects,getFont);}
+  const used=new Set(),plan=pages.map(p=>{const twice=used.has(p.origIndex);used.add(p.origIndex);return {p,flat:twice||hidesText(p,secure)||!srcPages[p.origIndex]};});
+  const same=plan.length===srcPages.length&&plan.every((s,i)=>s.p.origIndex===i&&!s.flat);
+  if(same){
+    for(const s of plan)await drawObjsPdf(src,srcPages[s.p.origIndex],s.p.objects,getFont,s.p.pdfPage);
+    try{cleanPdf(src);}catch(e){console.warn('edit-pdf: clean-up skipped',e);}
+    return await DpdfForm.save(src,st);
+  }
+  /* a page saved as a picture shows the form as filled: it is drawn from a saved copy of the filled file */
+  let filled=null;
+  if(plan.some(s=>s.flat)){try{filled=await pdfjsLib.getDocument({isEvalSupported:false,data:await DpdfForm.save(src,st)}).promise;}catch(e){filled=null;}}
+  const kept=new Set(plan.filter(s=>!s.flat).map(s=>s.p.origIndex)),gone=new Set();
+  srcPages.forEach((pg,i)=>{if(!kept.has(i))annotRefs(pg).forEach(r=>gone.add(r));});
+  const dropped=pruneFields(src,gone,[...kept].map(i=>srcPages[i]));
+  kept.forEach(i=>ownInherited(srcPages[i].node));   /* the page list is rebuilt flat: what a page took from its parent goes on it */
+  for(let i=src.getPageCount()-1;i>=0;i--)src.removePage(i);
+  const made=new Map();
+  for(let i=0;i<plan.length;i++){
+    const p=plan[i].p;setProgress(25+Math.round(i/plan.length*65),tr('T_save')+' '+(i+1)+'/'+plan.length);
+    let pg;
+    if(!plan[i].flat){pg=srcPages[p.origIndex];src.addPage(pg);await drawObjsPdf(src,pg,p.objects,getFont,p.pdfPage);}
+    else pg=await rasterPageInto(src,p,filled?await filled.getPage(p.origIndex+1):null);
+    if(!made.has(p.origIndex))made.set(p.origIndex,pg.ref);
+  }
+  if(filled)try{filled.destroy();}catch(e){}
+  const remap=new Map();srcPages.forEach((pg,i)=>{if(!kept.has(i))remap.set(pg.ref,made.get(i)||null);});
+  try{
+    dropDeadLinks(src,v=>v instanceof L.PDFRef&&remap.has(v)&&!remap.get(v));
+    /* the annotations of pages that are gone go too, wherever they are still pointed to (a tagged form's structure tree
+       points to every widget, and a widget holds the value typed in it) */
+    cleanPdf(src,v=>v instanceof L.PDFRef&&(remap.has(v)||dropped.has(v)||gone.has(v))?(remap.get(v)||L.PDFNull):undefined);
+  }catch(e){console.warn('edit-pdf: clean-up skipped',e);}
   return await DpdfForm.save(src,st);
 }
 
@@ -1165,31 +1293,39 @@ async function doSave(){
   const pw=document.getElementById('progressWrap');pw.style.display='block';
   document.getElementById('saveBtn').disabled=true;
   try{
-    if(formFields.length){setProgress(25,tr('T_save'));finishSave(await exportWithForm());return;}
+    const secure=!!(document.getElementById('secureRemove')&&document.getElementById('secureRemove').checked);
+    if(formFields.length){setProgress(25,tr('T_save'));finishSave(await exportWithForm(secure));return;}
     let src=null;
     try{src=await DpdfUnlock.load(pdfBytes);}catch(e){src=null;}   /* an owner-locked PDF is decrypted first (js/pdf-unlock.js): rewritten as it is, it asks for a password or its pages come out blank */
     const out=await PDFLib.PDFDocument.create();
-    const secure=!!(document.getElementById('secureRemove')&&document.getElementById('secureRemove').checked);
     const fontCache={};
     const getFont=async(name)=>{if(!fontCache[name])fontCache[name]=await out.embedFont(PDFLib.StandardFonts[name]);return fontCache[name];};
     /* All pages in ONE copy call. Copying page by page writes the fonts and pictures the pages share once per page:
        a 1.06 MB six-page contract came out as 1.80 MB (measured 2026-10-09). */
-    const mustDraw=p=>{const r=(((p.pdfPage.rotate||0)%360)+360)%360;return r!==0||!src||(secure&&p.objects.some(o=>o.type==='redact'||o.type==='white'));};
+    const mustDraw=p=>{const r=(((p.pdfPage.rotate||0)%360)+360)%360;return r!==0||!src||hidesText(p,secure);};
     const copied=new Map();
     if(src){const want=pages.filter(p=>!mustDraw(p)).map(p=>p.origIndex);
-      if(want.length){try{const cp=await out.copyPages(src,want);want.forEach((ix,k)=>copied.set(ix,cp[k]));}catch(e){copied.clear();}}}
+      if(want.length){
+        try{prepareCopy(src,want);}catch(e){console.warn('edit-pdf: page pointers not prepared',e);}
+        try{const cp=await out.copyPages(src,want);want.forEach((ix,k)=>copied.set(ix,cp[k]));}catch(e){copied.clear();}}}
+    const made=new Map();   /* source page → the first saved page made from it */
     for(let i=0;i<pages.length;i++){
       const p=pages[i];setProgress(Math.round(i/pages.length*90),tr('T_save')+' '+(i+1)+'/'+pages.length);
-      const rot=(((p.pdfPage.rotate||0)%360)+360)%360;
-      const flat=secure&&p.objects.some(o=>o.type==='redact'||o.type==='white');
-      if(rot!==0||!src||flat){await rasterPageInto(out,p);continue;}
-      let page;
-      try{if(copied.has(p.origIndex)){page=out.addPage(copied.get(p.origIndex));copied.delete(p.origIndex);}
-          else{const cp=await out.copyPages(src,[p.origIndex]);page=out.addPage(cp[0]);}}   /* one page alone: the group copy failed, or the page is there twice */
-      catch(e){await rasterPageInto(out,p);continue;}
-      await drawObjsPdf(out,page,p.objects,getFont);
+      let page=null;
+      if(!mustDraw(p)){
+        try{if(copied.has(p.origIndex)){page=out.addPage(copied.get(p.origIndex));copied.delete(p.origIndex);}
+            else{const cp=await out.copyPages(src,[p.origIndex]);page=out.addPage(cp[0]);}}   /* one page alone: the group copy failed, or the page is there twice */
+        catch(e){page=null;}
+        if(page)await drawObjsPdf(out,page,p.objects,getFont);
+      }
+      if(!page)page=await rasterPageInto(out,p);
+      if(!made.has(p.origIndex))made.set(p.origIndex,page.ref);
     }
     setProgress(96,tr('T_save'));
+    try{
+      dropDeadLinks(out,v=>{const k=pageMarkOf(v);return k>=0&&!made.has(k);});
+      cleanPdf(out,v=>{const k=pageMarkOf(v);return k<0?undefined:(made.get(k)||PDFLib.PDFNull);});
+    }catch(e){console.warn('edit-pdf: clean-up skipped',e);}
     finishSave(await out.save());
   }catch(e){showToast('Error: '+(e.message||e),'error');document.getElementById('saveBtn').disabled=false;pw.style.display='none';}
 }
