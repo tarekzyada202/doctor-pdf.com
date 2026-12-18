@@ -342,8 +342,8 @@ html[lang="en"] .priv-cta .ar{display:none}
         <button class="file-bar-change" id="changeFileBtn"><span id="T_changeFile">تغيير</span></button>
       </div>
 
-      <!-- Stats -->
-      <div class="stats-grid">
+      <!-- Stats: shown only once Compress gives a result (the file bar above already shows the original size) -->
+      <div class="stats-grid" id="statsGrid" style="display:none">
         <div class="stat-card">
           <div class="stat-label" id="T_origLabel">الأصل</div>
           <div class="stat-value" id="statOrig">—</div>
@@ -654,6 +654,7 @@ function handleFile(f) {
   showSize('statOrig', f.size);
   document.getElementById('statComp').textContent = '—';
   document.getElementById('statSaved').textContent = '—';
+  document.getElementById('statsGrid').style.display = 'none';
   document.getElementById('visualBar').style.display = 'none';
   document.getElementById('alreadyOptimal').style.display = 'none';
   document.getElementById('downloadBtn').style.display = 'none';
@@ -1089,6 +1090,7 @@ async function compressPDF() {
     // Stats
     showSize('statComp', winner.size);
     document.getElementById('statSaved').textContent = saved > 0 ? saved+'%' : '0%';
+    document.getElementById('statsGrid').style.display = '';   /* the grid from the stylesheet */
 
     // Visual bar
     document.getElementById('visualBar').style.display = 'block';
